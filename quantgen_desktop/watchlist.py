@@ -20,6 +20,7 @@ from core.numfmt import compact_large_number
 from core.theme import LIGHT
 from .company_identity import CompanyMark
 from .typography import scaled_font, tone_colors, tone_for
+from .qscore_scope import display_score, scope_text, scope_tooltip
 
 ROW_HEIGHT = 44
 DETAIL_COLUMN = 8
@@ -250,13 +251,15 @@ def _status(row, ctx):
 
 def _score_text(score, ctx):
     score = score if isinstance(score, dict) else {}
-    points, stars = _finite(score.get("score")), score.get("stars")
-    if (score.get("status") == "ready" and points is not None and 0 <= points <= 100
-            and isinstance(stars, int) and not isinstance(stars, bool) and 1 <= stars <= 5):
-        text = "★" * stars + "☆" * (5 - stars) + "  " + ctx.number(points, 2)
+    valid = display_score(score)
+    if valid is not None:
+        text = "★" * valid["stars"] + "☆" * (5 - valid["stars"]) + "  " + ctx.number(valid["score"], 2)
+        detail = scope_text(valid, ctx.language)
         if score.get("feed_state") in ("stale", "stopped", "error"):
-            text += _text(ctx, "\n중지됨 · 마지막 점수", "\nPaused · last score")
-        return text
+            detail += _text(ctx, " · 중지됨", " · Paused")
+        return text + "\n" + detail
+    if score.get("status") == "ready":
+        return _text(ctx, "산정 기준 확인 필요", "Unverified scoring basis")
     if score.get("status") == "insufficient_data":
         return _text(ctx, "자료 부족", "Insufficient data")
     if score.get("status") == "unavailable":
@@ -266,8 +269,9 @@ def _score_text(score, ctx):
 
 def _score_tooltip(score, ctx):
     score = score if isinstance(score, dict) else {}
-    return (_text(ctx, "가격 흐름과 위험을 함께 비교하는 연구 점수입니다. 표 제목 옆 ?에서 Q-SCORE 소개를 확인하세요.",
-                  "Compare price behavior and risk with this research score. Open ? beside the column title to learn about Q-SCORE.")
+    paused = (_text(ctx, " · 연결 중지: 마지막 점수", " · Feed paused: last score")
+              if score.get("feed_state") in ("stale", "stopped", "error") else "")
+    return (scope_tooltip(score, ctx.language) + paused
             + "\n" + _text(ctx, "점수 기준: ", "Score data as of: ") + _score_as_of(score, ctx))
 
 
@@ -283,6 +287,8 @@ def _score_help_summary(ctx):
     return (_text(ctx,
                   "QUANTGEN의 기술신호·위험분석 엔진이 추세·모멘텀·변동성·하락 위험을 함께 살펴 정리한 연구 별점입니다.",
                   "A research rating from QUANTGEN's technical-signal and risk engines, bringing together trend, momentum, volatility and downside risk.") + "\n\n"
+            + _text(ctx, "이 표의 기초 Q-SCORE는 가격 이력으로 계산한 부분 점수예요. PER·PBR 비교·공매도·호가는 미반영이며, 종목 상세의 추가 자료를 반영한 점수와 다를 수 있어요.",
+                    "This table's Basic Q-SCORE is a partial score from price history. Valuation comparisons, short sales and order-book data are excluded, so it can differ from a stock-detail score using additional data.") + "\n\n"
             + _text(ctx, "클릭하거나 Enter·Space를 누르면 활용 방법과 해석 시 유의점을 확인할 수 있습니다.",
                     "Click or press Enter/Space to explore its uses and interpretation limits."))
 
@@ -1046,7 +1052,7 @@ class WatchlistPanel(QWidget):
                          title.horizontalAdvance(label.text() if label else "")) + 2 * CELL_PADDING + 1
             if self.table.columnWidth(column) < needed:
                 self.table.setColumnWidth(column, needed)
-        # The Q-SCORE cell holds two short lines ('★★★★☆  79.99' / 'Paused · last score'); its column follows the
+        # The Q-SCORE cell holds two lines (stars/score and scope/paused state); its column follows the
         # longer line in the item's own face, so a platform whose glyphs run a pixel wider never cuts it
         # (ubuntu CI on PR 109: 121 px of text in 120 px).
         score_column = getattr(self, "score_column", SCORE_COLUMN)

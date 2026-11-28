@@ -89,13 +89,18 @@ def normalize_orderbook(payload, *, received_at=""):
     if not any(r["ask_price"] is not None or r["bid_price"] is not None for r in levels):
         return None
     expected = _map(payload.get("expected") if normalized else payload.get("output2"))
+    # Only the depth record can date its own clock. KIS may omit the business date.
+    day = _text(raw.get("market_date" if normalized else "stck_bsop_date"))
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8}", day):
+        day = ""
     return {
         "format": "quantgen.stock-depth/1", "source": "KIS", "kind": "REST snapshot",
         "levels": tuple(levels), "price_unit": "KRW", "quantity_unit": "shares",
         "total_ask_qty": number(raw.get("total_ask_qty" if normalized else "total_askp_rsqn"), nonnegative=True),
         "total_bid_qty": number(raw.get("total_bid_qty" if normalized else "total_bidp_rsqn"), nonnegative=True),
         "provider_time": _clock(raw.get("provider_time" if normalized else "aspr_acpt_hour")),
-        "market_date": "", "received_at": _received(received_at or payload.get("received_at")),
+        "market_date": _day(day), "provider_as_of": _received(raw.get("provider_as_of")),
+        "received_at": _received(received_at or payload.get("received_at")),
         "expected": {"price": number(expected.get("price" if normalized else "antc_cnpr"), positive=True),
                      "volume": number(expected.get("volume" if normalized else "antc_vol"), nonnegative=True)},
     }

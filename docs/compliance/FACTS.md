@@ -1199,3 +1199,12 @@ Windows CI에서 창 핸들과 아이콘을 시험하며, 사용자 PC의 Explor
 ## 2026-11-21 beginner chart, tooltip and risk explanation preview
 
 The native educational guide now has explicitly synthetic labelled teaching charts, while its existing historical-case context and report inputs remain available. Tooltip styles use the existing application font/palette and retain raw text/provenance. Stock valuation definitions and investor/short/order-book/execution-strength cards are explanatory displays, not automatic trading or probability claims. Only supplied, period/unit-matched values may be compared; ROE/PSR numbers and unverified peer membership remain unavailable. The ready domestic profile requests two read-only REST snapshots without new polling, paging or order routes. VaR/CVaR explanations retain each view's actual metadata and signed/money loss conventions, including unknown metadata in saved records. No model, ledger, frozen study, owner-approval rule, credential security, real operating right or deployment is approved by this UI work. Manual PC7, OS go-ahead and publication requirements remain open.
+
+<a id="qscore-v03-2026-11-28"></a>
+## Q-SCORE v0.3의 계산 범위와 검증 상태 (2026-11-28)
+
+기술신호 35%, 과거 최대 낙폭 10%, 일간 95% CVaR 10%, PER·PBR 15%, 공매도 거래 비중 10%, 호가 잔량 5%, 하락·횡보 뒤 단기 회복 15%를 기본 비중으로 둔다. 각 입력의 사용 조건을 통과한 항목만 합산한다. 자료 반영률은 사용한 기본 비중의 합이고, 부분 점수는 그 비중 안에서 100점으로 환산한다. [계산 방법과 예시](../product/Q_SCORE_V03.md)
+
+홈과 시장 순위는 수정 일별 가격 이력으로 기초 점수를 계산한다. 선택한 종목의 상세 화면은 해당 종목에서 확인한 추가 자료를 반영할 수 있다. 점수를 비교할 때에는 반영 항목과 계산 기준이 같은지 확인해야 한다.
+
+가중치와 별점 경계는 실험적 설계값이다. 미래 반등·수익에 대한 예측력은 미검증이다. DIDM은 TRADEGEN에 먼저 구현하고, 이후 시점과 버전을 고정한 결과를 인계받아 차기 QUANTGEN 방법론에서 검토한다. v0.3에서 DIDM의 비중은 0%다. 상업적 표시·재배포 권리와 법률 검토는 미완료이며 공개 준비 상태는 `BLOCKED`다.

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from PyQt6.QtCore import QEvent, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen
@@ -897,12 +897,27 @@ class StockInsightsPanel(QFrame):
                        self._t('모든 10단계의 같은 최대 수량으로 막대 길이를 비교해요. 펼쳐도 기준은 바뀌지 않아요. 0은 관측된 빈 잔량이며 —는 자료가 없는 값이에요. 색과 위치는 매수·매도 측 구분이지 전망이 아니에요.',
                                'Every bar uses the same maximum across the supplied 10 levels on both sides. Expanding keeps that scale. Zero is observed empty quantity; — means missing. Colours and positions identify sides, not forecasts.'))
             body.addWidget(self._label(self._t("가격 원 · 잔량 주", "Prices KRW · sizes shares"), role="muted"))
-            body.addWidget(self._label(self._t(f"공급자 시각 {book['provider_time'] or '미제공'} · 날짜 미제공",
-                                              f"Provider clock {book['provider_time'] or 'unavailable'} · date unavailable"), role="muted", tip=self._provenance(book)))
+            body.addWidget(self._label(self._book_time(book), role="muted", tip=self._provenance(book)))
         self._note(body, self._t("같은 종목에서 호가 차이가 클수록 즉시 사고팔 때 가격 부담이 커져요. 대기 주문은 취소될 수 있어 실제 체결도 함께 보세요.",
                                 "A wider spread in the same stock makes an immediate round trip more costly. Waiting orders can be cancelled. Check actual trades too."),
                    self._t("잔량은 아직 체결되지 않은 주문이라 취소·이동할 수 있어요. 큰 매수벽을 확정 지지로 보지 말고, 가격 간격과 실제 체결을 함께 보세요. 예상체결가는 실제 체결과 달라요.",
                            "Depth is unfilled orders that can move or be cancelled. A large bid wall is not confirmed support: compare the spread and actual trades. Indicative auction prices are not executions."))
+
+    def _book_time(self, book):
+        day, clock = book.get("market_date"), book.get("provider_time")
+        if book.get("provider_as_of"):
+            stamp = datetime.fromisoformat(book["provider_as_of"].replace("Z", "+00:00"))
+            local = stamp.astimezone(timezone(timedelta(hours=9)))
+            if (day and day != local.date().isoformat()) or (clock and clock != local.strftime("%H%M%S")):
+                return self._t("공급자 날짜·시각 불일치", "Conflicting provider date or time")
+            day, clock = local.date().isoformat(), local.strftime("%H%M%S")
+        if day and clock:
+            shown = f"{day} {clock[:2]}:{clock[2:4]}:{clock[4:]}"
+            return self._t(f"공급자 시각 {shown} (한국시간)", f"Provider time {shown} (KST)")
+        if day:
+            return self._t(f"거래일 {day} · 시각 미제공", f"Market date {day} · time unavailable")
+        return self._t(f"공급자 시각 {clock or '미제공'} · 날짜 미제공",
+                       f"Provider clock {clock or 'unavailable'} · date unavailable")
 
     def _depth_totals(self, body, book):
         """Waiting sell size against waiting buy size. Provider totals when supplied;

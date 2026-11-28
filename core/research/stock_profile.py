@@ -26,6 +26,7 @@ because its prices are delayed and unadjusted.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
 import math
@@ -122,6 +123,7 @@ class StockProfile:
     fetched: dict = field(default_factory=dict, hash=False)
     attempts: tuple = ()              # core.market.routing.Attempt records of the history load
     peer_comparisons: StockPeerComparisons | None = field(default=None, hash=False)
+    valuation_snapshots: tuple = field(default=(), hash=False, repr=False)
 
     @property
     def symbol(self) -> str:
@@ -586,6 +588,13 @@ def build_profile(instrument, *, candles, quote=None, flows=None, shorts=None, n
             stamps[key] = result["received_at"]
 
     supplied = _text(str(name or ""), 120) or ""
+    peers = stock_peer_comparisons(instrument, today, peer_comparisons)
+    verified = {record["metric"] for record in peers.averages} if peers else set()
+    valuation_snapshots = tuple(
+        deepcopy(entry) for entry in (peer_comparisons if peers else ())
+        if entry["metric"] in ("per", "pbr") and entry["metric"] in verified
+        and entry["membership"]["kind"] == "sector"
+    )
     return StockProfile(
         instrument=instrument, name=supplied or (view or {}).get("name") or _known_name(instrument, "ko"),
         name_en=_known_name(instrument, "en"), currency=currency, last_price=last_price, change=change,
@@ -593,7 +602,7 @@ def build_profile(instrument, *, candles, quote=None, flows=None, shorts=None, n
         as_of=dates[-1] if bars else "", today=today, stale=stale,
         live_eligible=bool(bars) and source.upper() in _KIS_SOURCES, values=values, reasons=why, errors=failed,
         sources=sources, fetched=stamps, attempts=tuple(attempts or ()),
-        peer_comparisons=stock_peer_comparisons(instrument, today, peer_comparisons))
+        peer_comparisons=peers, valuation_snapshots=valuation_snapshots)
 
 
 # --------------------------------------------------------------------------- #

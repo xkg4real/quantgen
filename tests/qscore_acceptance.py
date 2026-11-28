@@ -47,15 +47,37 @@ class QScoreTests(unittest.TestCase):
         self.assertFalse(first["live"])
         self.assertEqual(first["as_of"], "2026-10-30")
         self.assertEqual(first["sessions"], 252)
-        self.assertEqual(first["methodology"], "Q-SCORE v0.2")
+        self.assertEqual(first["methodology"], "Q-SCORE v0.3")
+        self.assertEqual(first["coverage_status"], "partial")
+        self.assertEqual(first["coverage_pct"], 70)
+        self.assertEqual(first["components"]["valuation"]["weight"], 0)
+        self.assertIsNone(first["components"]["valuation"]["score"])
+        self.assertGreater(first["components"]["rebound"]["weight"], 0)
         self.assertEqual(set(first["components"]["technical"]["signals"]),
                          {"trend50", "trend200", "momentum", "rsi", "macd", "vol"})
         self.assertEqual(first["components"]["drawdown"]["engine"], "core.quant.risk.analyze_history")
-        recombined = sum(c["score"] * c["weight"] for c in first["components"].values())
+        recombined = sum(c["score"] * c["weight"] for c in first["components"].values() if c["status"] == "ready")
         self.assertAlmostEqual(first["score"], recombined, places=2)
         self.assertGreaterEqual(first["stars"], 1)
         self.assertLessEqual(first["stars"], 5)
         json.dumps(first, allow_nan=False)
+
+    def test_same_stock_dated_profile_calculates_all_seven_factors_and_undated_depth_drops_only_five_points_of_coverage(self):
+        from tests.qscore_factors_acceptance import DAY, NOW as MARKET_NOW, book, quote, short_rows, weekdays
+        dates = weekdays(DAY - timedelta(days=1), 252)
+        history = replace(fixture(), dates=tuple(dates))
+        context = {**quote(), **short_rows(), **book()}
+        full = compute_q_score(history, now=MARKET_NOW, market_context=context)
+        self.assertEqual(full["coverage_pct"], 100)
+        self.assertEqual(full["coverage_status"], "complete")
+        self.assertEqual(len(full["components"]), 7)
+        self.assertEqual(full["components"]["valuation"]["mode"], "absolute_bands")
+        self.assertEqual(full["components"]["orderbook"]["raw"]["spread_krw"], 1)
+        without_date = dict(context, orderbook=dict(context["orderbook"], market_date=""))
+        partial = compute_q_score(history, now=MARKET_NOW, market_context=without_date)
+        self.assertEqual(partial["coverage_pct"], 95)
+        self.assertIsNone(partial["components"]["orderbook"]["score"])
+        self.assertNotEqual(full["coverage_basis"], partial["coverage_basis"])
 
     def test_direction_and_worse_drawdown_change_the_score(self):
         up = compute_q_score(fixture(trend=0.002), now=NOW)
@@ -67,12 +89,37 @@ class QScoreTests(unittest.TestCase):
     def test_displayed_boundary_score_and_stars_cannot_disagree(self):
         # A composite at 79.999 rounds to 80.00 for display, so it must also
         # cross the documented 80-point boundary rather than show four stars.
-        signals = SimpleNamespace(composite=42.85428571428571, components=())
+        # With a full set of factors and both loss scores at 100, technical 74.282... yields 79.999.
+        signals = SimpleNamespace(composite=48.56571428571429, components=())
         risk = SimpleNamespace(max_drawdown=0, cvar_1d=0, engine="local")
+        factors = {key: {"status": "ready", "score": 75.55555555555556, "mode": "fixture"}
+                   for key in ("valuation", "short", "orderbook", "rebound")}
         with patch("core.research.qscore.compute_signals", return_value=signals), \
-                patch("core.research.qscore.analyze_history", return_value=risk):
+                patch("core.research.qscore.analyze_history", return_value=risk), \
+                patch("core.research.qscore.compute_factors", return_value=factors):
             result = compute_q_score(fixture(), now=NOW)
         self.assertEqual((result["score"], result["stars"]), (80.0, 5))
+        self.assertEqual((result["coverage_pct"], result["coverage_status"]), (100, "complete"))
+
+    def test_market_factors_have_independent_nominal_weights_and_no_missing_value_imputation(self):
+        weights = {"valuation": 15, "short": 10, "orderbook": 5, "rebound": 15}
+        def score(changed=None, value=None, missing=None):
+            factors = {key: {"status": "ready", "score": value if key == changed else 50} for key in weights}
+            if missing:
+                factors[missing] = {"status": "unavailable", "score": None}
+            with patch("core.research.qscore.compute_factors", return_value=factors):
+                return compute_q_score(fixture(), now=NOW)
+        for key, weight in weights.items():
+            with self.subTest(key=key):
+                high, low = score(key, 100), score(key, 0)
+                self.assertAlmostEqual(high["score"] - low["score"], weight, places=2)
+                partial = score(missing=key)
+                self.assertEqual(partial["coverage_pct"], 100 - weight)
+                self.assertEqual(partial["components"][key]["target_weight"], weight / 100)
+                self.assertEqual(partial["components"][key]["weight"], 0)
+                self.assertAlmostEqual(sum(c["weight"] for c in partial["components"].values()), 1)
+                self.assertNotEqual(partial["coverage_basis"], high["coverage_basis"])
+
 
     def test_actual_tick_reprices_one_daily_observation_without_mutating_baseline(self):
         baseline = snapshot(fixture(count=230))
@@ -159,7 +206,7 @@ class QScoreTests(unittest.TestCase):
         self.assertIn("예측력은 검증되지", q_score_help("ko"))
         self.assertIn("unvalidated predictive power", q_score_help("en"))
         for lang in ("ko", "en"):
-            self.assertIn("Q-SCORE v0.2", q_score_help(lang))
+            self.assertIn("Q-SCORE v0.3", q_score_help(lang))
             self.assertNotIn("70%", q_score_help(lang))
             self.assertNotIn("15%", q_score_help(lang))
 

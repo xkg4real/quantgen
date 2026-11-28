@@ -73,6 +73,7 @@ from PyQt6.QtGui import QColor, QDoubleValidator, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (QBoxLayout, QButtonGroup, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout,
                              QLineEdit, QPushButton, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
 from .qt_compat import call_later
+from .qscore_scope import basic_basis, basic_title, common_basic_basis, scope_tooltip
 
 from core.i18n import LocaleContext
 from core.market import rankings as R
@@ -522,6 +523,27 @@ class Chip(QPushButton):
 # numbers at 1440 px. The row now shows the figures the quotes carry (거래대금 · 거래량 · 시가총액, the ranked one
 # emphasised), the sector as a tag and, on the daily path, the sparkline right after the name; whatever width is
 # left beyond NAME_TARGET is shared among the columns so the numbers sit near the names they belong to.
+def _category_text(key, language):
+    if key == "qscore":
+        return basic_title(language) + (" 높은 순" if language == "ko" else " highest first")
+    return R.text(R.CATEGORIES, key, language)
+
+
+def _same_basic_basis(records, screen):
+    """No cross-scope ranks: retain unlike results as visible, unranked rows."""
+    selected = common_basic_basis(record.q_result for record in records if screen.matches(record))
+    kept = []
+    for record in records:
+        basis = basic_basis(record.q_result)
+        if basis is not None and basis == selected:
+            kept.append(record)
+        else:
+            result = dict(record.q_result or {})
+            result["comparison_note"] = "different_scope" if basis is not None else "not_basic"
+            kept.append(replace(record, q_score=None, q_result=result))
+    return kept
+
+
 FIGURES = ("value", "volume", "cap", "qscore")
 COLUMN_KEYS = ("spark", "sector", "price", "change") + FIGURES  # the sparkline right after the name
 COLUMN_MIN = {"sector": 84, "spark": SPARK_WIDTH, "price": 96, "change": 80, "value": 92, "volume": 96, "cap": 96, "qscore": 106}
@@ -668,8 +690,16 @@ class RankRow(QFrame):
             label.setToolTip(tips.get(key, ""))
             if key == "qscore":
                 from .stock_qscore import reason, as_of_text
-                label.setToolTip(as_of_text(record.q_result, language) if amount is not None else
-                                 " · ".join(reason(record.q_result, language)))
+                note = (record.q_result or {}).get("comparison_note")
+                if note == "different_scope":
+                    status = ("입력 범위가 달라 이 순위에서 제외했어요." if language == "ko" else
+                              "Excluded from this ranking because its input scope differs.")
+                elif note == "not_basic" and (record.q_result or {}).get("status") == "ready":
+                    status = ("확인된 기초 점수와 같은 기준이 아니어서 순위에서 제외했어요." if language == "ko" else
+                              "Excluded because it is not on the verified basic-score basis.")
+                else:
+                    status = as_of_text(record.q_result, language) if amount is not None else " · ".join(reason(record.q_result, language))
+                label.setToolTip(status + "\n" + scope_tooltip(record.q_result, language))
             _set_flag(label, "ranked", key == ranked)
         tones = TONE_COLORS[bool(dark)]
         closes = record.closes
@@ -1902,7 +1932,7 @@ class RankingBoard(QFrame):
         self.refresh_button.setText("새로고침" if lang == "ko" else "Refresh")
         self.refresh_button.setAccessibleName(self._t("Refresh the ranked list"))
         for key, button in self.category_buttons.items():
-            button.setText(R.text(R.CATEGORIES, key, lang))
+            button.setText(_category_text(key, lang))
             # A ranking this market cannot make is left out (the footnote says why), not shown as a dead chip.
             button.setVisible(not S.category_note(page, key))
             button.setToolTip("")
@@ -1923,7 +1953,7 @@ class RankingBoard(QFrame):
         finally:
             self._syncing = False
         self.sticky.name.setText(name)
-        self.sticky.rank_button.setText(self._p("ranked_by", name=R.text(R.CATEGORIES, screen.category, lang)))
+        self.sticky.rank_button.setText(self._p("ranked_by", name=_category_text(screen.category, lang)))
         self.sticky.rank_button.setToolTip(self._p("back_to_criteria"))
         self.sticky.rank_button.setAccessibleName(self._p("back_to_criteria"))
         self._render_conditions()
@@ -2121,9 +2151,9 @@ class RankingBoard(QFrame):
                 result = self.scores.result(record.member.instrument, self.clock())
                 if result is None:
                     result = {"status": "unavailable", "reason": "ranking_waiting" if record.member.code in candidates else "not_in_candidates"}
-                score = result.get("score") if result.get("status") == "ready" else None
+                score = result.get("score") if basic_basis(result) is not None else None
                 enriched.append(replace(record, q_score=score, q_result=result))
-            records = enriched
+            records = _same_basic_basis(enriched, screen) if screen.category == "qscore" else enriched
         rows = screen.apply(records, limit=self.limit, missing=missing) if batch is not None else []
         if previewing:rows=[replace(row,rank=0) for row in rows]
         self.ranked = rows
@@ -2163,7 +2193,11 @@ class RankingBoard(QFrame):
             button.setText(action[0] if action else "")
             button.setVisible(action is not None)
         self.empty_actions_host.setVisible(bool(actions) and not rows)
-        self.footnote.setText(self._footnote(batch) + (("\nQ-SCORE · 실험적 지표 · 투자 권유 아님 · 거래대금 기준 최대 20개 후보 · 수정 일별 기준" if lang == "ko" else "\nQ-SCORE · Experimental indicator · Not investment advice · Up to 20 trading-value candidates · Adjusted daily basis") if self.category == "qscore" else ""))
+        self.footnote.setText(self._footnote(batch) + (("\n기초 Q-SCORE · 수정 일별 가격으로 계산한 부분 점수 · PER·PBR 비교·공매도·호가 미반영 · 투자 권유 아님. "
+                                     "거래대금 기준 최대 20개 후보 중, 현재 검색 범위에서 같은 입력 항목과 기준이 가장 많은 집합만 순위를 매겨요. 기준이 다른 종목은 순위 없이 표시해요."
+                                     if lang == "ko" else
+                                     "\nBasic Q-SCORE · Partial score from adjusted daily prices · Valuation comparisons, short sales and order book excluded · Not investment advice. "
+                                     "Of up to 20 trading-value candidates, only the largest group with the same inputs and basis in the current selection is ranked. Other scopes stay unranked.") if self.category == "qscore" else ""))
         if previewing:
             self.footnote.setText(('받은 시세부터 보여드려요. 전체 조회가 끝나면 순위를 확정합니다. ' if lang=='ko' else
                                   'Showing received quotes first. Ranks settle after the full list loads. ')+self.footnote.text())
@@ -2184,7 +2218,7 @@ class RankingBoard(QFrame):
             header.cells["price"].setText(R.text(R.COLUMNS, "price", lang))
             header.cells["change"].setText(R.text(R.COLUMNS, "change", lang))
             for key in FIGURES:
-                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else R.text(R.CATEGORIES, key, lang))
+                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else basic_title(lang) if key == "qscore" else _category_text(key, lang))
             for key in ("change",) + FIGURES:
                 cell = header.cells[key]
                 ranked = key == self._ranked_column
@@ -2193,9 +2227,9 @@ class RankingBoard(QFrame):
                 cell.set_sortable(sortable)
                 if key == "change":
                     target = "losers" if self.category == "gainers" else "gainers"
-                    hint = self._p("sort_by", name=R.text(R.CATEGORIES, target, lang))
+                    hint = self._p("sort_by", name=_category_text(target, lang))
                 else:
-                    hint = "" if ranked else self._p("sort_by", name=R.text(R.CATEGORIES, key, lang))
+                    hint = "" if ranked else self._p("sort_by", name=_category_text(key, lang))
                 tip = self._cap_heading_tip(rows) if key == "cap" and group in ("kr", "us") else ""
                 cell.setToolTip(" ".join(part for part in (tip, hint) if part))
 

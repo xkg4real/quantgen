@@ -111,6 +111,27 @@ class NativeQScoreTests(unittest.TestCase):
         self.assertFalse(self.controller.set_history("000660", history()))
         self.assertFalse(self.controller.set_history("005930", replace(history(), source="SYNTHETIC")))
 
+    def test_basic_coverage_survives_live_updates_without_extra_history_requests(self):
+        from quantgen_desktop.qscore_scope import basic_basis
+        with patch("quantgen_desktop.qscore.compute_q_score", wraps=compute_q_score) as compute:
+            self.prepare()
+            before = self.score()
+            self.assertEqual(before["methodology"], "Q-SCORE v0.3")
+            self.assertEqual(before["coverage_pct"], 70)
+            self.assertIsNotNone(basic_basis(before))
+            self.assertTrue(self.controller.accept_tick(tick()))
+            self.controller._flush_ticks()
+            after = self.score()
+            self.assertEqual(basic_basis(after), basic_basis(before))
+            self.assertEqual(after["coverage_status"], "partial")
+            for key in ("valuation", "short", "orderbook"):
+                self.assertEqual(after["components"][key]["status"], "unavailable")
+                self.assertIsNone(after["components"][key]["score"])
+            self.assertTrue(all(call.kwargs.get("context") is None for call in compute.call_args_list))
+        self.assertEqual(self.service.calls, [])
+        after["coverage_pct"] = 100
+        self.assertEqual(self.score()["coverage_pct"], 70)
+
     def test_trade_burst_is_coalesced_at_one_hz_without_mutating_daily_baseline(self):
         self.prepare()
         before = self.controller._histories["005930"]

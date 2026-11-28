@@ -1570,12 +1570,12 @@ class StockDetailView(QWidget):
     @pyqtSlot(object)
     def _profile_loaded(self, value):
         epoch, profile = value
-        if epoch != self._epoch:
+        if epoch != self._epoch or getattr(profile, "instrument", self.instrument) != self.instrument:
             return  # a newer stock was opened meanwhile; _jobs_busy loads it
         self.profile = profile
         self.profile_status.setText("")
         self.profile_status.hide()
-        self.score.set_history(*self._score_history(profile))
+        self.score.set_history(*self._score_history(profile), profile=profile)
         self.chart.supply = self._supply()
         self.render_header()
         self.render_sections()
@@ -2278,7 +2278,11 @@ class StockDetailView(QWidget):
         'computing' while the daily history or the first calculation is on its way."""
         from .stock_qscore import pick, ready
         own = self.score.result
-        shown = pick(own, self.chart.q_score_result())
+        feed = self.chart.q_score_result()
+        if isinstance(feed, dict) and (self.instrument is None or
+                feed.get("symbol") != self.instrument.symbol or feed.get("asset") != self.instrument.asset):
+            feed = None
+        shown = pick(own, feed)
         if ready(shown) or own is not None or self.score.state not in ("waiting", "computing"):
             return shown, ""
         if self.score.state == "computing":

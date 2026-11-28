@@ -110,8 +110,8 @@ def _html(report):
     paragraph(report.now_caption)
     for row in report.now:
         paragraph(row.topic + ' · ' + row.text)
-    heading('Q-SCORE')
-    q = report.qscore
+    q = R.display_qscore(report.qscore, report.language)
+    heading(q.label)
     if q.ready:
         paragraph(f'{q.score:.2f} / 100 · ' + '★' * q.stars)
         paragraph(q.reading)

@@ -2,24 +2,25 @@
 
 Owner, verbatim: "아 그리고 상세차트 들어가면 Q-SCORE 도 같이 볼수있게 하자. !!" — binding reading R-D13-1: the screen shows the
 stock's own Q-SCORE, not only a small chip that mostly read "산정 불가": a card high in the right column's 종목 tab (score,
-stars, one short 해요체 reading, the engine's three parts as small bars with their weights, the as-of time and
+stars, one short 해요체 reading, the engine's observed components with their weights, the as-of time and
 "실험적 지표 · 투자 권유 아님", the methodology behind "자세히 ›") and a compact badge in the toolbar that never covers the chart
 (R-D9-1). When there is no score the card says why in plain words and what would give one, never a bare "산정 불가".
 
-`StockScore` computes the score itself with core.research.qscore.compute_q_score (methodology unchanged: Q-SCORE v0.2,
-Korean or US stock, KIS adjusted daily prices, at least 200 sessions) from the daily history the screen already loads: the
-stock profile's adjusted 260-session request (StockProfile.daily_snapshot). The chart's own request is unadjusted, so
+`StockScore` runs core.research.qscore.compute_q_score on verified KIS adjusted prices and observations from
+the same stock profile. Stored v0.2 results retain their three-part presentation. The price history comes from
+the profile's adjusted 260-session request (StockProfile.daily_snapshot). The chart's own request is unadjusted, so
 the engine would refuse it; no provider is called here. It runs on the screen's job runner (quantgen_desktop.jobs.Jobs,
 off the UI thread), once per loaded history and at most every LIVE_SECONDS for KIS live trades, and drops a result
 whose stock or history changed while it ran. The screen also takes a score the app's controllers already have (the
-watchlist feed or the chart's score history, MarketChartPane.q_score_result) and shows the newer ready one (`pick`).
+watchlist feed or chart history, MarketChartPane.q_score_result); `pick` keeps the richer reading within its session.
 
 The pure helpers (`reading`, `reason`, `as_of_text`, `badge_text`, `pick`) take a compute_q_score result and a language
 ('ko' or 'en'); display text lives in owner_ui_language/stock.py (keys 'qs_*').
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from copy import deepcopy
+from datetime import date, datetime, time as clock_time, timedelta, timezone
 import math
 import time
 from zoneinfo import ZoneInfo
@@ -30,12 +31,14 @@ from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButto
 
 from core.market.models import MarketTick
 from core.research.qscore import MIN_SESSIONS, compute_q_score, q_score_help
+from core.research.qscore_display import display_score, ready_component_keys
 from .jobs import Jobs
 from .owner_ui_language.stock import TEXT
 from .stock_detail_style import label, numbers, polite
 
 _KST = timezone(timedelta(hours=9))
 PARTS = ("technical", "drawdown", "tail_loss")
+ADDITIONAL_PARTS = ("valuation", "short", "orderbook", "rebound")
 LIVE_STATES = ("streaming", "subscribed", "connecting")
 # Engine reasons that share one plain sentence.
 _REASON_GROUPS = {
@@ -64,12 +67,8 @@ def _finite(value):
 
 
 def ready(result):
-    """True for a usable score: status ready, a score in 0-100 and 1-5 stars."""
-    if not isinstance(result, dict) or result.get("status") != "ready":
-        return False
-    score, stars = _finite(result.get("score")), result.get("stars")
-    return (score is not None and 0 <= score <= 100 and isinstance(stars, int) and not isinstance(stars, bool)
-            and 1 <= stars <= 5)
+    """True when the stored methodology, coverage, components, score and stars agree."""
+    return display_score(result) is not None
 
 
 def shown_score(result):
@@ -122,8 +121,11 @@ def risk_level(score):
 def reading(result, lang):
     """One short sentence of what the parts say ('기술 신호가 강한 편이고 하락 위험은 낮은 편이에요'); '' without a score.
     The risk clause names the worse of the two risk parts, or '하락' when they are at the same level."""
-    if not ready(result):
+    result = display_score(result)
+    if result is None:
         return ""
+    if not all(part_score(result, key) is not None for key in PARTS):
+        return _t(lang, "qs_legacy")
     tech = tech_level(result)
     levels = {key: risk_level(part_score(result, key)) for key in ("drawdown", "tail_loss")}
     order = {"low": 0, "usual": 1, "high": 2}
@@ -218,6 +220,19 @@ def pick(own, feed):
     scores = [s for s in (own, feed) if isinstance(s, dict)]
     good = [s for s in scores if ready(s)]
     if good:
+        if (len(good) == 2 and own.get("methodology") == "Q-SCORE v0.3"
+                and own.get("as_of") and feed.get("as_of")):
+            # The detailed calculation records when each observation was available. A quote-only
+            # refresh for the same stock and trading date cannot update that assessment.
+            zone = ZoneInfo("America/New_York") if own.get("asset") == "overseas_stock" else _KST
+            # A new assessment may combine yesterday's close with today's price ratios or depth.
+            own_time = _moment(dict(own, as_of=own.get("computed_at") or own["as_of"]))
+            feed_time = _moment(feed)
+            feed_coverage = feed.get("coverage_pct") if feed.get("methodology") == "Q-SCORE v0.3" else None
+            if (own_time.year > 1 and feed_time.year > 1
+                    and own_time.astimezone(zone).date() == feed_time.astimezone(zone).date()
+                    and (_finite(own.get("coverage_pct")) or 0) > (_finite(feed_coverage) or 0)):
+                return own
         return max(good, key=lambda s: (_moment(s), str(s.get("computed_at") or "")))
     return scores[0] if scores else None
 
@@ -241,7 +256,81 @@ def figures_line(result, lang):
               tail=_percent(-abs(tail)))
 
 
+def _depth_session(book):
+    """The exchange session containing this dated depth observation, if the calendar covers it."""
+    if not book:
+        return None
+    try:
+        if book.get("provider_as_of"):
+            stamp = datetime.fromisoformat(book["provider_as_of"].replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                return None
+            stamp = stamp.astimezone(_KST)
+            day, observed = stamp.date(), stamp.time()
+        else:
+            day = date.fromisoformat(book["market_date"])
+            clock = book["provider_time"]
+            if not isinstance(clock, str) or len(clock) != 6 or not clock.isdigit():
+                return None
+            observed = clock_time(int(clock[:2]), int(clock[2:4]), int(clock[4:]))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    from core.calendars import is_trading_day, special_session
+    if is_trading_day("KRX", day) is not True:
+        return None
+    special = special_session("KRX", day)
+    windows = special.windows() if special else ((clock_time(9), clock_time(15, 30)),)
+    for start, end in windows:
+        if start <= observed < end:
+            return day.isoformat(), start.strftime("%H:%M"), end.strftime("%H:%M")
+    return None
+
+
+def profile_score_context(profile, instrument):
+    """Freeze observations from this profile load. Do not infer dated depth or peer membership."""
+    if instrument is None or getattr(profile, "instrument", None) != instrument:
+        return None
+    values = getattr(profile, "values", None) or {}
+    sources = getattr(profile, "sources", None) or {}
+    fetched = getattr(profile, "fetched", None) or {}
+    book = values.get("orderbook") if instrument.asset == "domestic_stock" and sources.get("orderbook") == "KIS" else None
+    return deepcopy({
+        "instrument": instrument,
+        "key_figures": values.get("key_figures", {}),
+        "valuation_source": sources.get("quote"),
+        "valuation_observed_at": fetched.get("quote"),
+        "valuation_snapshots": getattr(profile, "valuation_snapshots", ()),
+        "short_selling": values.get("short_selling", {}),
+        "short_source": sources.get("short_selling"),
+        "short_received_at": fetched.get("short_selling"),
+        "orderbook": book,
+        "orderbook_session": _depth_session(book),
+    })
+
+
+def _evidence_time(value):
+    if not isinstance(value, str):
+        return ""
+    try:
+        if len(value) == 10:
+            return date.fromisoformat(value).isoformat()
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.astimezone(_KST).strftime("%Y-%m-%d %H:%M:%S KST") if stamp.tzinfo is not None else ""
+    except (ValueError, OverflowError):
+        return ""
+
+
 def part_tip(result, key, lang):
+    if key in ADDITIONAL_PARTS:
+        part = result.get("components", {}).get(key) or {}
+        note = part.get("explanation" if lang == "ko" else "explanation_en") or _t(lang, "qs_factor_missing")
+        raw = part.get("raw")
+        if isinstance(raw, dict):
+            received = key == "valuation" and part.get("mode") == "absolute_bands"
+            stamp = _evidence_time(raw.get("observed_at" if received else "as_of"))
+            if stamp:
+                note += " · " + _t(lang, "qs_quote_receipt" if received else "qs_observation", stamp=stamp)
+        return note
     raw = part_raw(result, key)
     if raw is None:
         return ""
@@ -265,7 +354,7 @@ class ScoreBar(QWidget):
     def __init__(self):
         super().__init__()
         self.setFixedHeight(14)
-        self.setMinimumWidth(60)
+        self.setMinimumWidth(48)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.value, self.colors = None, ("#E2E3DB", "#194C40")
 
@@ -312,7 +401,7 @@ class QScoreCard(QFrame):
         self.title.setText("Q-SCORE")
         head.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
         head.addStretch(1)
-        self.as_of = numbers(label("qsAsOf"))
+        self.as_of = numbers(label("qsAsOf", wrap=True))
         head.addWidget(self.as_of, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(head)
         self.score_row = QWidget()
@@ -342,7 +431,7 @@ class QScoreCard(QFrame):
         grid.setVerticalSpacing(8)
         grid.setColumnStretch(2, 1)
         self.parts = {}
-        for row, key in enumerate(PARTS):
+        for row, key in enumerate(PARTS + ADDITIONAL_PARTS):
             name = label("qsPart")
             weight = numbers(label("qsWeight"))
             bar = ScoreBar()
@@ -353,8 +442,10 @@ class QScoreCard(QFrame):
                 grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignVCenter)
             self.parts[key] = (name, weight, bar, value)
         self.bars_note = label("guideCaution", wrap=True)
-        grid.addWidget(self.bars_note, len(PARTS), 0, 1, 4)
+        grid.addWidget(self.bars_note, len(self.parts), 0, 1, 4)
         layout.addWidget(self.parts_box)
+        self.calculation_time = label("guideCaution", wrap=True)
+        layout.addWidget(self.calculation_time)
         # Too short a history: how far it is from the 200 sessions the engine needs.
         self.progress_box = QWidget()
         progress = QHBoxLayout(self.progress_box)
@@ -411,11 +502,17 @@ class QScoreCard(QFrame):
     def show_score(self, result, *, language, state="", colors=None):
         """Fill the card from a compute_q_score result (or None while `state` is 'waiting', 'loading' or
         'computing'). colors: track, fill, empty star and filled star colours."""
+        if isinstance(result, dict) and result.get("status") == "ready":
+            result = display_score(result) or {"status": "unavailable", "reason": "invalid_engine_output"}
         self.language = lang = language
         self.result, self.state = result, state
         track, fill, star_off, star_on = colors or ("#E2E3DB", "#194C40", "#D5D8CF", "#194C40")
         self.title.setText(_t(lang, "qs_title"))
         good = ready(result)
+        context_score = good and result.get("methodology") == "Q-SCORE v0.3"
+        calculated = _evidence_time(result.get("computed_at")) if context_score else ""
+        self.calculation_time.setVisible(bool(calculated))
+        self.calculation_time.setText(_t(lang, "qs_calculated", stamp=calculated) if calculated else "")
         self.score_row.setVisible(good)
         self.parts_box.setVisible(good)
         if good:
@@ -431,17 +528,35 @@ class QScoreCard(QFrame):
             self.fix.setText(_t(lang, "qs_feed_paused") if result.get("feed_state") in ("stale", "stopped", "error")
                              and len(str(result.get("as_of") or "")) > 10 else "")
             for key, (name, weight, bar, value) in self.parts.items():
+                show_part = context_score or key in PARTS
+                for widget in (name, weight, bar, value):
+                    widget.setVisible(show_part)
+                if not show_part:
+                    continue
                 points = part_score(result, key)
                 share = part_weight(result, key)
+                if context_score:
+                    share = result["components"][key]["target_weight"]
                 name.setText(_t(lang, f"qs_part_{key}"))
-                weight.setText(_t(lang, "qs_weight", pct=f"{share * 100:.0f}") if share is not None else "")
+                weight.setText(_t(lang, "qs_weight", pct=f"{share * 100:.0f}") if points is not None and share is not None else "")
                 bar.set_value(points, (track, fill))
                 value.setText("—" if points is None else str(part_points(points)))
                 tip = part_tip(result, key, lang)
                 for widget in (name, weight, bar, value):
                     widget.setToolTip(tip)
-            self.bars_note.setText(_t(lang, "qs_bars_note"))
-            self.as_of.setText(as_of_text(result, lang) + " · " + str(result.get("source") or "") +
+            if context_score:
+                covered = _finite(result.get("coverage_pct"))
+                used = len(ready_component_keys(result))
+                summary = _t(lang, "qs_coverage", method=result["methodology"], used=used, total=len(self.parts),
+                             pct=f"{covered:.0f}") if covered is not None else result["methodology"]
+                self.bars_note.setText(summary)
+            else:
+                self.bars_note.setText(_t(lang, "qs_legacy") if result.get("methodology") == "Q-SCORE v0.2"
+                                       else _t(lang, "qs_bars_note"))
+            price_time = as_of_text(result, lang)
+            if context_score and price_time:
+                price_time = _t(lang, "qs_price_basis", stamp=price_time)
+            self.as_of.setText(price_time + " · " + str(result.get("source") or "") +
                                (" · 수정 일별" if lang == "ko" else " · adjusted daily"))
             start, end = result.get("history_start"), result.get("history_end")
             self.as_of.setToolTip(_t(lang, "qs_as_of_tip", sessions=result.get("sessions") or 0, start=start or "—",
@@ -464,7 +579,18 @@ class QScoreCard(QFrame):
         self.as_of.setVisible(bool(self.as_of.text()))
         self.disclaimer.setText(_t(lang, "qs_disclaimer"))
         figures = figures_line(result, lang)
-        self._set_details(((figures,) if figures else ()) + methodology(lang))
+        details = []
+        if context_score:
+            details.append(_t(lang, "qs_coverage_note", pct=f"{result['coverage_pct']:.0f}"))
+            for key in ADDITIONAL_PARTS:
+                details.append(f"{_t(lang, 'qs_part_' + key)} · {part_tip(result, key, lang)}")
+        if figures:
+            details.append(figures)
+        if good and result.get("methodology") == "Q-SCORE v0.2":
+            details.append(_t(lang, "qs_legacy"))
+        else:
+            details.extend(methodology(lang))
+        self._set_details(details)
         self.more.setText(_t(lang, "guide_less" if self.more.isChecked() else "guide_more"))
         self.more.setAccessibleName(_t(lang, "guide_more_name", name="Q-SCORE"))
         self.setAccessibleName(" · ".join(t for t in (_t(lang, "qs_title"), self.score.text() if good else "",
@@ -484,6 +610,7 @@ class StockScore(QObject):
         self.now = now or (lambda: datetime.now(timezone.utc))
         self.instrument = None
         self.history = None
+        self.market_context = None
         self.result = None
         self.state = "idle"
         self.runs = 0
@@ -516,6 +643,7 @@ class StockScore(QObject):
         self._epoch += 1
         self.instrument = instrument
         self.history = self.result = self._scored_history = self._tick = None
+        self.market_context = None
         self._last_live = self._last_scored = None
         self.timer.stop()
         self._feed_live = False
@@ -528,24 +656,32 @@ class StockScore(QObject):
             self.state = "waiting"
         self.changed.emit()
 
-    def set_history(self, snapshot, reason_code="history_unavailable"):
+    def set_history(self, snapshot, reason_code="history_unavailable", *, profile=None):
         """The daily history the screen loaded for the open stock (StockProfile.daily_snapshot), or None with the
         reason there is none."""
         if not self._supported():
             return False
         if snapshot is None:
+            self._epoch += 1
+            self.market_context = None
             self.history = self._scored_history = self._tick = None
             self.timer.stop()
             self.result = self._refusal(reason_code)
             self.state = "idle"
             self.changed.emit()
             return False
-        if snapshot.request.instrument != self.instrument:
+        if snapshot.request.instrument != self.instrument or (profile is not None and
+                getattr(profile, "instrument", None) != self.instrument):
             return False
-        if snapshot is self.history:
+        context = profile_score_context(profile, self.instrument)
+        if snapshot is self.history and context == self.market_context:
             return False
+        self._epoch += 1
+        self._scored_history = None
+        if context != self.market_context:
+            self.result = None
+        self.market_context = context
         self.history = snapshot
-        self._last_scored = None
         if self.result is None:
             self.state = "computing"
             self.changed.emit()
@@ -580,6 +716,7 @@ class StockScore(QObject):
         if self.state == "computing":
             self.state = "waiting" if self.result is None and self._supported() else "idle"
         self.history = self._scored_history = None
+        self.market_context = None
 
     def _schedule(self):
         if self.history is None or self._tick is None or self.timer.isActive():
@@ -608,12 +745,13 @@ class StockScore(QObject):
     def _launch(self, tick):
         token = (self._epoch, self.history, tick)
         history, now, previous = self.history, self.now(), self._last_scored
+        context = self.market_context
 
         def run():
             if tick is None:
-                return token, compute_q_score(history, now=now)
+                return token, compute_q_score(history, now=now, market_context=context)
             return token, compute_q_score(history, latest_price=tick.price, as_of=tick.timestamp,
-                                          previous_as_of=previous, now=now)
+                                          previous_as_of=previous, now=now, market_context=context)
 
         if self.jobs.start(run):
             self._running = token

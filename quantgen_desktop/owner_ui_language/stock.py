@@ -236,6 +236,23 @@ TEXT = {
     'qs_risk_usual': ('{what} risk is moderate', '{what} 위험은 보통이에요'),
     'qs_risk_high': ('{what} risk is high', '{what} 위험은 큰 편이에요'),
     # The three parts, as the engine weighs them.
+    'qs_part_valuation': ('Valuation', '기업 가치'),
+    'qs_part_short': ('Short sales', '공매도'),
+    'qs_part_orderbook': ('Order book', '호가'),
+    'qs_part_rebound': ('Rebound', '반등 조건'),
+    'qs_factor_missing': ('Evidence unavailable', '확인 자료 부족'),
+    'qs_price_basis': ('Price · {stamp}', '가격 · {stamp}'),
+    'qs_calculated': ('Calculated {stamp}', '점수 계산 {stamp}'),
+    'qs_observation': ('Observation {stamp}', '자료 기준 {stamp}'),
+    'qs_quote_receipt': ('Quote received {stamp}', '시세 수신 {stamp}'),
+    'qs_coverage': ('{method} · {used}/{total} factors · base weights {pct}%',
+                    '{method} · {used}/{total}개 반영 · 기본 비중 합계 {pct}%'),
+    'qs_coverage_note': ('The percentages show each available factor’s base weight. The score rescales their total of '
+                         '{pct}% to 100%. Missing factors are excluded.',
+                         '각 항목의 기본 비중을 표시해요. 자료가 있는 항목의 비중 합계 {pct}%를 100%로 환산해 '
+                         '점수를 계산해요. 자료가 없는 항목은 계산에서 빠져요.'),
+    'qs_legacy': ('Q-SCORE v0.2 · price signals and two measures of downside risk',
+                  'Q-SCORE v0.2 · 가격 신호와 두 가지 하락 위험으로 계산한 기록이에요.'),
     'qs_part_technical': ('Technical signals', '기술 신호'),
     'qs_part_drawdown': ('Max drawdown', '최대 낙폭'),
     'qs_part_tail_loss': ('Tail loss', '꼬리 손실'),

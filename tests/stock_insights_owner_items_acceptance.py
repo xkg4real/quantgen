@@ -361,6 +361,43 @@ class OwnerItemsTests(unittest.TestCase):
                 self.settle()
                 self.assertTrue(all(not label.isVisible() for label in revealed))
 
+    def test_orderbook_provider_time_uses_only_same_record_dated_evidence(self):
+        from PyQt6.QtWidgets import QLabel
+
+        levels = {"askp1": "71100", "askp_rsqn1": "500", "bidp1": "71000", "bidp_rsqn1": "700"}
+        received = "2026-11-25T09:30:00+09:00"
+        for language in ("ko", "en"):
+            ko = language == "ko"
+            prefix = "공급자" if ko else "Provider"
+            clock_only = "공급자 시각 110000 · 날짜 미제공" if ko else "Provider clock 110000 · date unavailable"
+            dated = "공급자 시각 2026-11-24 11:00:00 (한국시간)" if ko else "Provider time 2026-11-24 11:00:00 (KST)"
+            conflict = "공급자 날짜·시각 불일치" if ko else "Conflicting provider date or time"
+            with self.subTest(language=language):
+                profile = SimpleNamespace(values={})
+                host, panel = self.panel(profile, language=language, width=264)
+                # A receipt on the following day must never turn an undated clock into a dated quote.
+                for fields, expected in (
+                    ({"aspr_acpt_hour": "110000", "stck_bsop_date": "20261124"}, dated),
+                    ({"aspr_acpt_hour": "110000"}, clock_only),
+                    ({"stck_bsop_date": "20261124"},
+                     "거래일 2026-11-24 · 시각 미제공" if ko else "Market date 2026-11-24 · time unavailable"),
+                    ({"provider_as_of": "2026-11-23T15:05:00Z"},
+                     "공급자 시각 2026-11-24 00:05:00 (한국시간)" if ko else "Provider time 2026-11-24 00:05:00 (KST)"),
+                    ({"provider_as_of": "2026-11-24T02:00:00Z"}, dated),
+                    ({"aspr_acpt_hour": "110000", "provider_as_of": "2026-11-24T11:00:00"}, clock_only),
+                    ({"stck_bsop_date": "20261123", "provider_as_of": "2026-11-24T02:00:00Z"}, conflict),
+                    ({"aspr_acpt_hour": "100000", "provider_as_of": "2026-11-24T02:00:00Z"}, conflict),
+                    ({}, "공급자 시각 미제공 · 날짜 미제공" if ko else "Provider clock unavailable · date unavailable"),
+                ):
+                    with self.subTest(fields=fields):
+                        profile.values["orderbook"] = {"output1": {**levels, **fields}, "received_at": received}
+                        panel.set_profile(profile, language=language)
+                        self.settle()
+                        labels = [w.text() for w in panel.findChildren(QLabel) if w.isVisible()]
+                        self.assertIn(expected, labels)
+                        provider_lines = [s for s in labels if s.startswith((prefix, conflict))]
+                        self.assertFalse(any("2026-11-25" in s for s in provider_lines))
+
     # ---------------------------------------------------------- window life
     def test_rerendering_a_visible_panel_opens_no_top_level_window(self):
         from PyQt6.QtWidgets import QApplication
