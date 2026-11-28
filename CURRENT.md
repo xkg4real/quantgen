@@ -8,11 +8,11 @@ execution_id: 548dc8f5-df5f-4fd1-b8f2-e742b1bcaeb4
 handoff_id: 2026-11-24/claude-resume-20261103/21ea592d0a42cec932bb7e69336bb63083f49a09
 done_ids: ⑬-2/a4-a, ⑬-2/a4-b, ⑬-2/a4-c, ⑬-2/a4-d, ⑬-2/a2, ②-5/NEW-M6-14, ②-5/NEW-M6-15, ②-5/NEW-M6-22, ⑬-2/a4-b/2, ⑬-2/a4-c/2, ⑬-2/a4-d/2, ⑬-2/a4-e, ⑬-2/a3-type, ⑬-2/a3-rail, ⑬-2/a3-controls, ②-5/M4-N4, ②-5/M4-N7, ②-5/M4-N9, ②-5/N-M1-02/a, ②-5/NEW-M6-04, ②-5/NEW-M6-05, ②-5/NEW-M6-12, ②-5/NEW-M6-19, ⑬-2/a1, ⑬-2/a3-layout-reading, ⑫-1/display-owner-decision, ⑬-8/b2/b/2, ⑫-2/b/1, ⑨-3a/codec/1, ⑨-3a/store/1, ⑨-3a/keys/1, ⑨-3a/data-hash/1, ⑨-3a/source-digests/1, ⑬-2/compact-ui, ⑨-3a/series-digest/1, ⑨-3a/series-format/1, ⑨-3a/series-files/1, ⑨-1/2/a, ⑨-3a/fold/1, ⑨-4/2/a, ⑨-1/2/b, ⑨-1/2/c, ⑨-3a/series-files/2, ⑨-3a/fold/2, ⑨-4/2/b, ⑨-1/2/d, ⑤-2/b, ⑨-3a/series-files/3, ⑤-2/b/2, ⑥-1/prep, ⑤-2/d, ⑤-2/f, ⑥-1/rulings, ⑨-1/2/d/2, ⑨-1/2/e, ⑥-1/prep/2, ⑥-1/rulings/2, ⑤-2/g, ⑤-2/e, ⑨-4/2/c, ⑥-1, ⑥-1/readout, ⑤-2/e/2, M-12/design-draft/1, ⑥-2, ⑥-2/readout, ⑦-1/E-readout, ⑨-3a/recorder/1/lifecycle, ⑦-1, ⑨-3a/recorder/1/outage, ⑦-1/rulings, ⑦-1/rulings/2, ⑬-2/market-hub/main, ⑦-2/p3, ⑦-2, ⑦-2/a, OS-P0-a, OS-P0-b, OS-P0-c, OS-P0-d, OS-P0-e, OS-P0-f, KEY-2, KEY-2/b, KEY-1, PAY-A1, PAY-A2, PAY-A2/a, GH-1, KEY-3/design, KEY-3, KEY-4, KEY-4/a, OS-F2, DS-H/code, DIDM-1, DS-4a, KEY-5/a, GH-2, PAY-0, PAY-2, DIDM-2, DIDM-3/a, DS-4a/2, DS-4e/2, DS-H/diag, KEY-5/a/2, OS-A1/apk-evidence, OS-F2/guide, SESSION-PIPELINE/2, QGPT-01/a, QGPT-02, QGPT-04, QGPT-05, QGPT-21, QGPT-03, QGPT-02/replay, QGPT-20, P4/customer-docs
 next_ids: DS-H, DS-1, KEY-5, OS-F1, ⑨-3a/recorder/1, ⑨-3a, ⑬-2/a3, ⑬-2/k, ⑩-1/b, ⑩-2/b, ⑫-2/b, ⑬-1/c
-updated_at: 2026-11-28T22:19:59+09:00
+updated_at: 2026-11-28T22:25:37+09:00
 stale_after_hours: 3
 waiting_on: none
 work_branch: gpt/ui151-main-20261128
-work_commit: 3ff44ece1bf01bce4dd9e749ea244b8a15f0ea3c
+work_commit: e77e7acca7a3506b983b356b838d10bb48474c2d
 uncommitted_changes: no
 pr: https://github.com/xkg4real/quantgen/pull/154
 ---
@@ -75,3 +75,5 @@ pr: https://github.com/xkg4real/quantgen/pull/154
 - `40cd1e70`에서 Windows 3.11 시장 UI 186개가 통과했다. 후속 검사에서 Q-SCORE 카드 최소폭 416px(허용 282px)을 확인했다. 같은 결과를 합성 fallback 글꼴로 재현했으며, 제품 레이아웃과 회귀 확인을 수정 중이다. 병합 대기. [Windows 검사](https://github.com/xkg4real/quantgen/actions/runs/46144646109/job/140977947355)
 
 - [카드 수정 `3ff44ece`](https://github.com/xkg4real/quantgen/commit/3ff44ece1bf01bce4dd9e749ea244b8a15f0ea3c)를 PR #154에서 대조했다. 글꼴에 맞춰 282px 패널에서 항목과 수치를 줄바꿈하며, 416px을 재현한 환경과 Linux 일반 환경에서 같은 순서 45개씩 통과했다. 소스 900개·문서 20개 정합 및 경계 62개 재검증. 최종 GitHub 실행에서 카드 검사를 앞 단계에도 수행한다. main 병합 및 소유자 PC7 결과는 이 기록 시점 대기 중.
+
+- 최종 후보 `e77e7acc`에서 점수 숫자에 실제 글꼴 너비를 확보해 확대 글꼴에서 4px 잘림을 고쳤다. 폭 280·282·600px 및 한·영/대체 글꼴 조합 720개 통과, 공식 검사 이전 후보 Windows 3종에서 카드 모듈 7개 통과. 최종 후보의 설치본·준법 검사는 별도로 확인한다. 소유자 Windows에서 `python main.py`는 기존 Flet 화면을 띄운 것으로 확인되었고, 압축본 루트에서 `Start-QUANTGEN-Desktop.cmd` 또는 PyQt 환경 `python -m quantgen_desktop`으로 최신 데스크톱 화면을 여는 방법을 안내했다.
