@@ -25,9 +25,9 @@ import math
 import time
 from zoneinfo import ZoneInfo
 
-from PyQt6.QtCore import QObject, QRectF, QSize, QTimer, Qt, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QEvent, QObject, QRectF, QSize, QTimer, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from core.market.models import MarketTick
 from core.research.qscore import MIN_SESSIONS, compute_q_score, q_score_help
@@ -450,9 +450,11 @@ class QScoreCard(QFrame):
         self.fix = _wrap_card_label(label("guideOne"))
         layout.addWidget(self.fix)
         self.parts_box = QWidget()
+        self.parts_box.installEventFilter(self)
         # The label and its meter share a line while their actual font metrics
         # fit. Qt moves the meter below the label in a narrow sidebar.
         self.parts_form = _card_form(self.parts_box)
+        self.parts_form.setHorizontalSpacing(0)
         self.parts_form.setContentsMargins(0, 2, 0, 0)
         self.parts = {}
         for key in PARTS + ADDITIONAL_PARTS:
@@ -461,9 +463,10 @@ class QScoreCard(QFrame):
             bar = ScoreBar()
             value = numbers(label("qsValue"))
             value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            value.setMinimumWidth(26)
+            value.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
             meter = QHBoxLayout()
-            meter.setContentsMargins(0, 0, 0, 0)
+            # Include the name-to-meter gap in the field width Qt uses to decide whether to wrap.
+            meter.setContentsMargins(10, 0, 0, 0)
             meter.setSpacing(10)
             meter.addWidget(weight)
             meter.addWidget(bar, 1)
@@ -507,6 +510,22 @@ class QScoreCard(QFrame):
         self.details.hide()
         layout.addWidget(self.details)
         self.result, self.state = None, ""
+
+    def _fit_factor_names(self):
+        # WrapLongRows moves the meter below a long label, but a label whose
+        # single-line hint exceeds the whole form still needs a width to wrap at.
+        width = self.parts_box.contentsRect().width()
+        if width <= 0:
+            return
+        for name, _, _, _ in self.parts.values():
+            long_name = name.fontMetrics().horizontalAdvance(name.text()) > width
+            name.setMaximumWidth(width if long_name else QWIDGETSIZE_MAX)
+            name.setMinimumHeight(name.heightForWidth(width) if long_name else 0)
+
+    def eventFilter(self, watched, event):
+        if watched is self.parts_box and event.type() == QEvent.Type.Resize:
+            self._fit_factor_names()
+        return super().eventFilter(watched, event)
 
     def _more_toggled(self, on):
         self.details.setVisible(on)
@@ -573,6 +592,7 @@ class QScoreCard(QFrame):
                 tip = part_tip(result, key, lang)
                 for widget in (name, weight, bar, value):
                     widget.setToolTip(tip)
+            self._fit_factor_names()
             if context_score:
                 covered = _finite(result.get("coverage_pct"))
                 used = len(ready_component_keys(result))
