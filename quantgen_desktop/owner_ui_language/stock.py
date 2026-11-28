@@ -206,10 +206,10 @@ TEXT = {
     'term_cvar': ('CVaR — average loss at or beyond the VaR boundary under the historical stock loss convention. It describes the loss tail, not the maximum loss.',
                   '조건부 VaR(CVaR) — 이 종목의 과거 손실 기준에서 VaR 이상 손실들의 평균이에요. 큰 손실 구간의 평균이며 최대 손실은 아니에요.'),
     'risk_meaning_note': ('VaR: loss boundary · CVaR: average large loss', 'VaR는 손실 경계 · CVaR는 큰 손실 평균이에요'),
-    'qscore_tip': ('Q-SCORE — an experimental research score that sums up price trend, momentum, volatility and '
-                   'downside risk. Not a valuation or a recommendation.',
-                   'Q-SCORE — 가격 추세·모멘텀·변동성·하락 위험을 하나로 정리한 실험적 연구 지표예요. 기업가치 평가가 '
-                   '아니며 사거나 팔라는 신호도 아니에요.'),
+    'qscore_tip': ('Open the card to see which inputs contributed. Version 0.3 reads price trends, downside risk and short-term recovery. '
+                   'It also uses PER, PBR, short selling and order-book depth when those inputs are available. An experimental indicator, not investment advice.',
+                   '카드를 열면 어떤 자료가 점수에 들어갔는지 볼 수 있어요. v0.3은 가격 흐름과 하락 위험, 단기 회복을 살펴봐요. '
+                   '자료가 있으면 PER·PBR, 공매도, 호가 잔량도 반영해요. 실험적 연구 지표이며 투자 권유가 아니에요.'),
     # Q-SCORE card and badge (owner UI-D13, 2026-11-12: "상세차트 들어가면 Q-SCORE 도 같이 볼수있게 하자"). The reading
     # names what the parts say, never what to do; the parts' names are the owner's: 기술 신호 · 최대 낙폭 · 꼬리 손실.
     'qs_title': ('Q-SCORE', 'Q-SCORE'),

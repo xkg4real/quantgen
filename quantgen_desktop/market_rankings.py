@@ -523,12 +523,6 @@ class Chip(QPushButton):
 # numbers at 1440 px. The row now shows the figures the quotes carry (거래대금 · 거래량 · 시가총액, the ranked one
 # emphasised), the sector as a tag and, on the daily path, the sparkline right after the name; whatever width is
 # left beyond NAME_TARGET is shared among the columns so the numbers sit near the names they belong to.
-def _category_text(key, language):
-    if key == "qscore":
-        return basic_title(language) + (" 높은 순" if language == "ko" else " highest first")
-    return R.text(R.CATEGORIES, key, language)
-
-
 def _same_basic_basis(records, screen):
     """No cross-scope ranks: retain unlike results as visible, unranked rows."""
     selected = common_basic_basis(record.q_result for record in records if screen.matches(record))
@@ -1932,7 +1926,7 @@ class RankingBoard(QFrame):
         self.refresh_button.setText("새로고침" if lang == "ko" else "Refresh")
         self.refresh_button.setAccessibleName(self._t("Refresh the ranked list"))
         for key, button in self.category_buttons.items():
-            button.setText(_category_text(key, lang))
+            button.setText(R.text(R.CATEGORIES, key, lang))
             # A ranking this market cannot make is left out (the footnote says why), not shown as a dead chip.
             button.setVisible(not S.category_note(page, key))
             button.setToolTip("")
@@ -1953,7 +1947,7 @@ class RankingBoard(QFrame):
         finally:
             self._syncing = False
         self.sticky.name.setText(name)
-        self.sticky.rank_button.setText(self._p("ranked_by", name=_category_text(screen.category, lang)))
+        self.sticky.rank_button.setText(self._p("ranked_by", name=R.text(R.CATEGORIES, screen.category, lang)))
         self.sticky.rank_button.setToolTip(self._p("back_to_criteria"))
         self.sticky.rank_button.setAccessibleName(self._p("back_to_criteria"))
         self._render_conditions()
@@ -2218,7 +2212,7 @@ class RankingBoard(QFrame):
             header.cells["price"].setText(R.text(R.COLUMNS, "price", lang))
             header.cells["change"].setText(R.text(R.COLUMNS, "change", lang))
             for key in FIGURES:
-                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else basic_title(lang) if key == "qscore" else _category_text(key, lang))
+                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else basic_title(lang) if key == "qscore" else R.text(R.CATEGORIES, key, lang))
             for key in ("change",) + FIGURES:
                 cell = header.cells[key]
                 ranked = key == self._ranked_column
@@ -2227,9 +2221,9 @@ class RankingBoard(QFrame):
                 cell.set_sortable(sortable)
                 if key == "change":
                     target = "losers" if self.category == "gainers" else "gainers"
-                    hint = self._p("sort_by", name=_category_text(target, lang))
+                    hint = self._p("sort_by", name=R.text(R.CATEGORIES, target, lang))
                 else:
-                    hint = "" if ranked else self._p("sort_by", name=_category_text(key, lang))
+                    hint = "" if ranked else self._p("sort_by", name=R.text(R.CATEGORIES, key, lang))
                 tip = self._cap_heading_tip(rows) if key == "cap" and group in ("kr", "us") else ""
                 cell.setToolTip(" ".join(part for part in (tip, hint) if part))
 
