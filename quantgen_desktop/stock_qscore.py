@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 from PyQt6.QtCore import QObject, QRectF, QSize, QTimer, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QPainter
-from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from core.market.models import MarketTick
 from core.research.qscore import MIN_SESSIONS, compute_q_score, q_score_help
@@ -380,6 +380,29 @@ class ScoreBar(QWidget):
         p.end()
 
 
+def _wrap_card_label(widget):
+    # QLabel's word wrapping depends on the installed font and available width.
+    # Retain that dependency when setting the widget's size policy.
+    widget.setWordWrap(True)
+    policy = widget.sizePolicy()
+    policy.setVerticalPolicy(QSizePolicy.Policy.Minimum)
+    policy.setHeightForWidth(True)
+    widget.setSizePolicy(policy)
+    return widget
+
+
+def _card_form(parent=None):
+    form = QFormLayout(parent)
+    form.setContentsMargins(0, 0, 0, 0)
+    form.setHorizontalSpacing(10)
+    form.setVerticalSpacing(8)
+    form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+    form.setFormAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+    form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+    return form
+
+
 class QScoreCard(QFrame):
     """The Q-SCORE card (guide-card style, UI-D9): title and as-of, the score and stars, one reading, the three
     parts with their weights, the disclaimer and the methodology behind '자세히 ›'. Without a score: why, and what
@@ -394,72 +417,79 @@ class QScoreCard(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 16)
         layout.setSpacing(10)
-        head = QHBoxLayout()
-        head.setContentsMargins(0, 0, 0, 0)
-        head.setSpacing(8)
+        head = _card_form()
         self.title = label("qsTitle")
         self.title.setText("Q-SCORE")
-        head.addWidget(self.title, 0, Qt.AlignmentFlag.AlignVCenter)
-        head.addStretch(1)
-        self.as_of = numbers(label("qsAsOf", wrap=True))
-        head.addWidget(self.as_of, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.as_of = _wrap_card_label(numbers(label("qsAsOf")))
+        self.as_of.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        head.addRow(self.title, self.as_of)
         layout.addLayout(head)
         self.score_row = QWidget()
-        figures = QHBoxLayout(self.score_row)
+        score_form = _card_form(self.score_row)
+        score_form.setHorizontalSpacing(0)
+        score_figures = QWidget()
+        score_figures.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        figures = QHBoxLayout(score_figures)
         figures.setContentsMargins(0, 0, 0, 0)
         figures.setSpacing(6)
         self.score = numbers(label("qsScore", selectable=True))
         figures.addWidget(self.score, 0, Qt.AlignmentFlag.AlignBottom)
         self.out_of = numbers(label("qsOutOf"))
         figures.addWidget(self.out_of, 0, Qt.AlignmentFlag.AlignBottom)
-        figures.addSpacing(8)
+        figures.addSpacing(10)
         self.stars = QLabel()
         self.stars.setProperty("sd", "qsStars")
         self.stars.setProperty("qg_literal", True)
         self.stars.setTextFormat(Qt.TextFormat.RichText)
-        figures.addWidget(self.stars, 0, Qt.AlignmentFlag.AlignBottom)
-        figures.addStretch(1)
+        self.stars.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        self.stars.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        score_form.addRow(score_figures, self.stars)
         layout.addWidget(self.score_row)
-        self.headline = label("qsReading", wrap=True)
+        self.headline = _wrap_card_label(label("qsReading"))
         layout.addWidget(self.headline)
-        self.fix = label("guideOne", wrap=True)
+        self.fix = _wrap_card_label(label("guideOne"))
         layout.addWidget(self.fix)
         self.parts_box = QWidget()
-        grid = QGridLayout(self.parts_box)
-        grid.setContentsMargins(0, 2, 0, 0)
-        grid.setHorizontalSpacing(10)
-        grid.setVerticalSpacing(8)
-        grid.setColumnStretch(2, 1)
+        # The label and its meter share a line while their actual font metrics
+        # fit. Qt moves the meter below the label in a narrow sidebar.
+        self.parts_form = _card_form(self.parts_box)
+        self.parts_form.setContentsMargins(0, 2, 0, 0)
         self.parts = {}
-        for row, key in enumerate(PARTS + ADDITIONAL_PARTS):
-            name = label("qsPart")
+        for key in PARTS + ADDITIONAL_PARTS:
+            name = _wrap_card_label(label("qsPart"))
             weight = numbers(label("qsWeight"))
             bar = ScoreBar()
             value = numbers(label("qsValue"))
             value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             value.setMinimumWidth(26)
-            for column, widget in enumerate((name, weight, bar, value)):
-                grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignVCenter)
+            meter = QHBoxLayout()
+            meter.setContentsMargins(0, 0, 0, 0)
+            meter.setSpacing(10)
+            meter.addWidget(weight)
+            meter.addWidget(bar, 1)
+            meter.addWidget(value)
+            self.parts_form.addRow(name, meter)
             self.parts[key] = (name, weight, bar, value)
-        self.bars_note = label("guideCaution", wrap=True)
-        grid.addWidget(self.bars_note, len(self.parts), 0, 1, 4)
         layout.addWidget(self.parts_box)
-        self.calculation_time = label("guideCaution", wrap=True)
+        self.bars_note = _wrap_card_label(label("guideCaution"))
+        layout.addWidget(self.bars_note)
+        self.calculation_time = _wrap_card_label(label("guideCaution"))
         layout.addWidget(self.calculation_time)
         # Too short a history: how far it is from the 200 sessions the engine needs.
         self.progress_box = QWidget()
-        progress = QHBoxLayout(self.progress_box)
+        progress_form = _card_form(self.progress_box)
+        progress = QHBoxLayout()
         progress.setContentsMargins(0, 0, 0, 0)
         progress.setSpacing(10)
-        self.progress_name = label("qsPart")
+        self.progress_name = _wrap_card_label(label("qsPart"))
         self.progress_bar = ScoreBar()
         self.progress_value = numbers(label("qsValue"))
-        progress.addWidget(self.progress_name)
         progress.addWidget(self.progress_bar, 1)
         progress.addWidget(self.progress_value)
+        progress_form.addRow(self.progress_name, progress)
         self.progress_box.hide()
         layout.addWidget(self.progress_box)
-        self.disclaimer = label("guideCaution", wrap=True)
+        self.disclaimer = _wrap_card_label(label("guideCaution"))
         layout.addWidget(self.disclaimer)
         self.more = QPushButton()
         self.more.setProperty("sd", "link")
@@ -488,10 +518,9 @@ class QScoreCard(QFrame):
         while len(self.detail_labels) < len(paragraphs):
             part = QLabel()
             part.setTextFormat(Qt.TextFormat.RichText)
-            part.setWordWrap(True)
+            _wrap_card_label(part)
             part.setProperty("sd", "guideLong")
             part.setProperty("qg_literal", True)
-            part.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
             self.details_layout.addWidget(part)
             self.detail_labels.append(part)
         for index, part in enumerate(self.detail_labels):
@@ -515,6 +544,7 @@ class QScoreCard(QFrame):
         self.calculation_time.setText(_t(lang, "qs_calculated", stamp=calculated) if calculated else "")
         self.score_row.setVisible(good)
         self.parts_box.setVisible(good)
+        self.bars_note.setVisible(good)
         if good:
             score, stars = shown_score(result), int(result["stars"])
             self.score.setText(str(score))
@@ -529,8 +559,7 @@ class QScoreCard(QFrame):
                              and len(str(result.get("as_of") or "")) > 10 else "")
             for key, (name, weight, bar, value) in self.parts.items():
                 show_part = context_score or key in PARTS
-                for widget in (name, weight, bar, value):
-                    widget.setVisible(show_part)
+                self.parts_form.setRowVisible(name, show_part)
                 if not show_part:
                     continue
                 points = part_score(result, key)
@@ -576,6 +605,9 @@ class QScoreCard(QFrame):
             self.progress_bar.set_value(sessions / MIN_SESSIONS * 100, (track, fill))
             self.progress_value.setText(_t(lang, "qs_sessions_value", sessions=sessions, needed=MIN_SESSIONS))
         self.fix.setVisible(bool(self.fix.text()))
+        # Let the form put the date on its own line when even a full date
+        # would be squeezed beside the title in the current numeric font.
+        self.as_of.setMinimumWidth(self.as_of.fontMetrics().horizontalAdvance("0000-00-00"))
         self.as_of.setVisible(bool(self.as_of.text()))
         self.disclaimer.setText(_t(lang, "qs_disclaimer"))
         figures = figures_line(result, lang)

@@ -26,7 +26,9 @@ class DepthTimestampTests(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtCore import QPoint, QRect
+    from PyQt6.QtGui import QFontInfo
+    from PyQt6.QtWidgets import QApplication, QLabel
     from quantgen_desktop import stock_qscore as ui
 except ModuleNotFoundError as error:
     if not (error.name or "").startswith("PyQt6"):
@@ -144,6 +146,35 @@ class StockScoreContextTests(unittest.TestCase):
             self.assertEqual(ui._depth_session(book), ("2026-11-23", "09:00", "15:30"))
             self.assertIsNone(ui._depth_session(dict(book, provider_time="083000")))
             self.assertIsNone(ui._depth_session(dict(book, market_date="")))
+    def assert_card_fits(self, card, width, language):
+        self.app.processEvents()
+        card.resize(width, max(card.minimumSizeHint().height(), card.heightForWidth(width)))
+        self.app.processEvents()
+        visible = [item for item in card.findChildren(QLabel)
+                   if item.isVisibleTo(card) and item.text()]
+        hints = {item.property("sd") or item.objectName(): item.minimumSizeHint().width()
+                 for item in visible}
+        message = f"{language}, font={QFontInfo(card.font()).family()}, children={hints}"
+        self.assertLessEqual(card.minimumSizeHint().width(), width, message)
+        self.assertEqual(card.width(), width, message)
+        for item in visible:
+            context = f"{message}, label={item.text()!r}, geometry={item.geometry()}"
+            box = QRect(item.mapTo(card, QPoint(0, 0)), item.size())
+            self.assertTrue(card.rect().contains(box), context)
+            self.assertGreaterEqual(item.width(), item.minimumSizeHint().width(), context)
+            if item.wordWrap():
+                self.assertTrue(item.hasHeightForWidth(), context)
+                self.assertGreaterEqual(item.height(), item.heightForWidth(item.width()), context)
+        for name, weight, bar, value in card.parts.values():
+            if name.isVisibleTo(card):
+                meter = QRect(bar.mapTo(card, QPoint(0, 0)), bar.size())
+                self.assertTrue(card.rect().contains(meter), message)
+                self.assertGreaterEqual(bar.width(), bar.minimumWidth(), message)
+                for label in (name, weight, value):
+                    if label.text():
+                        box = QRect(label.mapTo(card, QPoint(0, 0)), label.size())
+                        self.assertFalse(meter.intersects(box), message)
+
     def test_card_marks_weight_coverage_and_keeps_legacy_rows(self):
         card = ui.QScoreCard()
         # The stock panel configures QG Interface at 14px in the desktop app.
@@ -170,13 +201,34 @@ class StockScoreContextTests(unittest.TestCase):
             self.assertEqual(value.toolTip(), text)
             self.assertTrue(name.isVisibleTo(card))
             self.assertTrue(any(text in label.text() for label in card.detail_labels))
-            self.assertLessEqual(card.minimumSizeHint().width(), 282)
+            self.assert_card_fits(card, 282, lang)
             card.show_score(result("Q-SCORE v0.2"), language=lang)
             self.assertFalse(name.isVisibleTo(card))
             self.assertFalse(card.calculation_time.isVisibleTo(card))
             self.assertIn("v0.2", card.bars_note.text())
             self.assertNotIn("v0.3", " ".join(label.text() for label in card.detail_labels))
         card.close()
+
+    def test_card_reflows_wide_fallback_font_in_both_languages(self):
+        card = ui.QScoreCard()
+        self.addCleanup(card.close)
+        font = card.font()
+        font.setPixelSize(14)
+        font.setStretch(200)
+        card.setFont(font)
+        card.show()
+        for lang in ("ko", "en"):
+            card.show_score(result(), language=lang)
+            for width in (600, 282):
+                with self.subTest(language=lang, width=width):
+                    self.assert_card_fits(card, width, lang)
+            card.more.setChecked(True)
+            self.assert_card_fits(card, 282, lang)
+            card.more.setChecked(False)
+            card.show_score(dict(status="unavailable", reason="insufficient_history", sessions=125),
+                            language=lang)
+            self.assertTrue(card.progress_box.isVisibleTo(card))
+            self.assert_card_fits(card, 282, lang)
 
     def test_new_price_only_feed_cannot_relabel_richer_same_session_score(self):
         # The assessment was computed on the 24th using the latest finished close (the 23rd).

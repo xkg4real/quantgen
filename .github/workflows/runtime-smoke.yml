@@ -200,6 +200,10 @@ jobs:
         # The same pin as the `installed` job, read from the desktop extra so the binding switch edits one line.
         shell: bash
         run: python -m pip install "$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["optional-dependencies"]["desktop"][0])')"
+      - name: Check the compact Q-SCORE card with the runner's Qt font metrics
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest tests.stock_qscore_context_acceptance -v
       - name: Verify preference recovery and native macro language switching
         env:
           QT_QPA_PLATFORM: offscreen
