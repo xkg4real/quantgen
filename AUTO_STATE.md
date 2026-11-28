@@ -1,7 +1,7 @@
 ---
 kind: auto_snapshot
 reason: rate_limit_error
-created_at: 2026-11-28T12:20:59+09:00
+created_at: 2026-11-29T00:20:30+09:00
 source_branch: claude/amazing-gauss-tdiguu
 source_head: 3a0371b
 upstream: none
@@ -13,7 +13,7 @@ usage_pct: unknown
 usage_resets_at: unknown
 session: 244a07c1-ef5e-50fd-a9f1-360db0f46038
 snapshot_key: none
-current_md_updated_at: 2026-11-28T12:03:53+09:00
+current_md_updated_at: 2026-11-29T00:01:11+09:00
 current_md_status: returned
 ---
 
