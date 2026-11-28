@@ -16,6 +16,7 @@ from core.research.watchlist import default_home_rows
 from core.theme import DARK, LIGHT
 from quantgen_desktop.watchlist import DETAIL_COLUMN, SCORE_COLUMN, WatchlistPanel, _compact
 from quantgen_desktop.company_identity import CompanyMark, company_icon, company_mark
+from tests.desktop_qscore_scope_acceptance import sample_score
 
 
 def sample_rows():
@@ -196,13 +197,13 @@ class DesktopWatchlistAcceptance(unittest.TestCase):
             self.assertFalse(company.wordWrap())
             self.assertEqual(company.accessibleName(), company.text())
             self.assertEqual(company.toolTip(), company.text())
-        self.panel.update_score("005930", dict(status="ready", score=79.99, stars=4,
+        self.panel.update_score("005930", sample_score(79.99,
                                                 as_of="2026-11-02T03:00:00+00:00", feed_state="stopped", live=False))
         item = self.panel.table.item(6, SCORE_COLUMN)
         lines = item.text().splitlines()
         metrics = QFontMetrics(item.font())
         identity = self.panel.table.cellWidget(6, 0)
-        self.assertEqual(lines[1], "Paused · last score")
+        self.assertEqual(lines[1], "Basic · 70% · Paused")
         self.assertLessEqual(metrics.lineSpacing() * len(lines), identity.height())
         insets = self.panel.table.columnWidth(0) - identity.width()
         self.assertLessEqual(max(metrics.horizontalAdvance(line) for line in lines),
@@ -279,9 +280,9 @@ class DesktopWatchlistAcceptance(unittest.TestCase):
         identity, details = table.cellWidget(6, 0), table.cellWidget(6, DETAIL_COLUMN)
         self.assertEqual(table.horizontalHeaderItem(table.columnCount() - 1).text(), "Q-SCORE")
         self.assertEqual(table.item(0, SCORE_COLUMN).text(), "산정 전")
-        score = dict(status="ready", score=72.4, stars=4, as_of="2026-11-02T03:00:00+00:00")
+        score = sample_score(72.4, as_of="2026-11-02T03:00:00+00:00")
         self.assertTrue(self.panel.update_score("005930", score))
-        self.assertEqual(table.item(6, SCORE_COLUMN).text(), "★★★★☆  72.40")
+        self.assertEqual(table.item(6, SCORE_COLUMN).text(), "★★★★☆  72.40\n기초 · 70%")
         self.assertIn("UTC", table.item(6, SCORE_COLUMN).toolTip())
         self.assertIs(table.cellWidget(6, 0), identity)
         self.assertIs(table.cellWidget(6, DETAIL_COLUMN), details)
@@ -388,7 +389,7 @@ class DesktopWatchlistAcceptance(unittest.TestCase):
                                                "2026-11-02T03:00:02+00:00", status="STREAMING",
                                                market_time="2026-11-02T03:00:01+00:00", source="KIS WebSocket", volume=1200010))
         self.assertEqual(self.panel.rows[6]["stream_source"], "KIS WebSocket")
-        self.panel.update_score("005930", dict(status="ready", score=81, stars=5, as_of="2026-11-02T03:00:01+00:00"))
+        self.panel.update_score("005930", sample_score(81, as_of="2026-11-02T03:00:01+00:00"))
         self.panel.set_live_state("streaming")
         self.assertIs(self.panel.table.cellWidget(6, 0), identity)
         self.assertEqual(self.panel.table.item(6, 1).text(), "72,100 KRW")
@@ -402,13 +403,14 @@ class DesktopWatchlistAcceptance(unittest.TestCase):
         self.panel.set_live_state("stopped")
         self.assertIn("연결 종료", self.panel.table.item(6, 1).toolTip())
         self.assertIn("★★★★★", self.panel.table.item(6, SCORE_COLUMN).text())
-        self.assertIn("마지막 점수", self.panel.table.item(6, SCORE_COLUMN).text())
+        self.assertIn("중지됨", self.panel.table.item(6, SCORE_COLUMN).text())
+        self.assertIn("마지막 점수", self.panel.table.item(6, SCORE_COLUMN).toolTip())
         self.assertEqual(self.panel.table.item(6, 1).text(), "72,100 KRW")
         self.assertEqual(self.fields(dialog)["상태"], "연결 종료")
         self.network.assert_not_called()
 
     def test_daily_score_date_remains_explicitly_daily(self):
-        self.panel.update_score("005930", dict(status="ready", score=50, stars=3, as_of="2026-10-30"))
+        self.panel.update_score("005930", sample_score(50, as_of="2026-10-30"))
         self.assertIn("일별 자료", self.panel.table.item(6, SCORE_COLUMN).toolTip())
         self.assertNotIn("UTC", self.panel.table.item(6, SCORE_COLUMN).toolTip())
         self.panel.set_locale(LocaleContext("en_US"))
