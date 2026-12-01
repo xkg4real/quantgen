@@ -1,0 +1,87 @@
+{
+  "kind": "judgement",
+  "note": "a filing with its attached release as the body (path B): the body is read and appears nowhere in the judgement or the record",
+  "request": {
+    "article_id": "fil-0001",
+    "language": "en",
+    "title": "Synthetic form 8-K Item 2.02 Results of Operations: Synthetic Holdings",
+    "body": "Synthetic release. Invented figures for a wiring check: revenue up, margin flat.",
+    "target_kind": "firm",
+    "entity_id": "US:SYNH",
+    "entity_name": "Synthetic Holdings"
+  },
+  "judgement": {
+    "judgement_version": "didm-judgement-v0",
+    "article_id": "fil-0001",
+    "target_kind": "firm",
+    "entity_id": "US:SYNH",
+    "p_subject": 0.99,
+    "event_type": "earnings",
+    "event_type_probs": {
+      "monetary_policy": 0.004999999999999997,
+      "inflation": 0.004999999999999997,
+      "employment": 0.004999999999999997,
+      "growth": 0.004999999999999997,
+      "fiscal": 0.004999999999999997,
+      "trade_tariffs": 0.004999999999999997,
+      "geopolitics": 0.004999999999999997,
+      "election_policy": 0.004999999999999997,
+      "earnings": 0.93,
+      "mergers_acquisitions": 0.004999999999999997,
+      "management": 0.004999999999999997,
+      "regulation_litigation": 0.004999999999999997,
+      "supply_chain": 0.004999999999999997,
+      "crypto_regulation_hack": 0.004999999999999997,
+      "none": 0.004999999999999997
+    },
+    "direction_probs": [
+      0.62,
+      0.13,
+      0.25
+    ],
+    "claim_status": "confirmed"
+  },
+  "scorer_info": {
+    "model_version": "fixture-model-2",
+    "prompt_sha256": "9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b",
+    "temperature": 0
+  },
+  "assembly": {
+    "article_id": "fil-0001",
+    "target_kind": "firm",
+    "entity_id": "US:SYNH",
+    "record_id": "conf-f-0001",
+    "source_id": "sec-edgar",
+    "published_at": "2026-11-05T21:05:00Z",
+    "received_at": "2026-11-06T14:30:00Z",
+    "relevance_0_100": 100.0,
+    "novelty_0_100": 100.0,
+    "origin_cluster_id": "cl-filing-0001",
+    "p_credibility": 1.0,
+    "market_confirmation": "PENDING"
+  },
+  "expected_record": {
+    "record_id": "conf-f-0001",
+    "source_id": "sec-edgar",
+    "target_kind": "firm",
+    "entity_id": "US:SYNH",
+    "published_at": "2026-11-05T21:05:00+00:00",
+    "received_at": "2026-11-06T14:30:00+00:00",
+    "relevance_0_100": 100.0,
+    "ess_like_0_100": 74.5,
+    "novelty_0_100": 100.0,
+    "origin_cluster_id": "cl-filing-0001",
+    "event_type": "earnings",
+    "direction_probs": [
+      0.62,
+      0.13,
+      0.25
+    ],
+    "uncertainty_entropy": 0.9081844945730846,
+    "p_credibility": 1.0,
+    "market_confirmation": "PENDING",
+    "model_version": "fixture-model-2",
+    "prompt_sha256": "9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b9c8b7a6f5e4d3c2b",
+    "schema_version": "didm-score-v0"
+  }
+}

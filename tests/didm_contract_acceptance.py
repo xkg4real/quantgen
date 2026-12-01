@@ -155,8 +155,10 @@ class ConformanceExamples(unittest.TestCase):
                 request = case.get("request") or {}
                 for key in ("title", "body"):
                     text = request.get(key) or ""
+                    if not isinstance(text, str):                     # a reject example with a non-text body
+                        text = " ".join(str(part) for part in text)
                     self.assertLess(len(text), 120, name)
-                    self.assertTrue(not text or "합성" in text or "Synthetic" in text, name)
+                    self.assertTrue(not text.strip() or "합성" in text or "Synthetic" in text, name)
 
 
 class JsonSchemaFiles(unittest.TestCase):
@@ -563,12 +565,22 @@ class RequestRules(unittest.TestCase):
                  (dict(base, target_kind="none"), "entity_id must be null"), (dict(base, extra=1), "unknown request fields"),
                  (dict(base, target_kind="none", entity_id=None), "entity_name must be null"),
                  (dict(base, target_kind="firm", entity_id=None), "entity_id must be an identifier"),
-                 ({k: v for k, v in base.items() if k != "body"}, "missing request field: body"))
+                 ({k: v for k, v in base.items() if k != "body"}, "missing request field: body"),
+                 (dict(base, body=""), "body must be a non-empty string or null"),
+                 (dict(base, body="x" * (j.MAX_BODY_CHARS + 1)), "body must be at most 200000 characters"),
+                 (dict(base, title="x" * (j.MAX_TITLE_CHARS + 1)), "title must be at most 500 characters"),
+                 (dict(base, body="Synthetic \ud800 text"), "body must be valid Unicode text"),
+                 (dict(base, title="Synthetic \udfff"), "title must be valid Unicode text"),
+                 (dict(base, title="Synthetic\x00"), "title must not contain NUL"),
+                 (dict(base, body=b"Synthetic bytes"), "body must be a non-empty string or null"))
         for raw, reason in cases:
             with self.subTest(reason=reason), self.assertRaisesRegex(j.JudgementError, reason):
                 j.validate_request(raw)
         none = j.validate_request(dict(base, target_kind="none", entity_id=None, entity_name=None))
         self.assertIsNone(none.entity_name)
+        longest = j.validate_request(dict(base, body="가" * j.MAX_BODY_CHARS, title="t" * j.MAX_TITLE_CHARS))
+        self.assertEqual((len(longest.body), len(longest.title)), (j.MAX_BODY_CHARS, j.MAX_TITLE_CHARS))   # counted in characters
+        self.assertEqual(j.validate_request(dict(base, body="합성 본문 😀 \n둘째 줄")).body, "합성 본문 😀 \n둘째 줄")  # kept as given
 
 
 class Tolerances(unittest.TestCase):

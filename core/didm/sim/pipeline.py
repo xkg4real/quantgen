@@ -20,14 +20,14 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from core.didm.credibility import events, shock
+from core.didm.credibility import events, filing_rules, shock
 from core.didm.credibility import state as cred
 from core.didm.entities import cluster
 from core.didm.entities.linker import Linker
 from core.didm.llm import cutoffs
 from core.didm.llm import scorer as sc
-from core.didm.llm.judgement import ScoreRequest
-from core.didm.llm.schema import MarketConfirmation, ScoreRecord
+from core.didm.llm.judgement import JudgementError, ScoreRequest, validate_request
+from core.didm.llm.schema import MarketConfirmation, ScoreRecord, TargetKind
 from core.didm.models import confirmation, confirmation_log
 
 
@@ -50,42 +50,97 @@ class Stages:
     dropped: dict[str, int]
     weights_version: str
     judgement_seal: dict[str, str]                       # record_id -> hash of the validated judgement
+    calibration_version: str = sc.UNCALIBRATED           # the direction map every record was assembled with
+    raw_direction: dict[str, tuple[float, float, float]] | None = None   # record_id -> the scorer's own vector
+    rejected_requests: dict[str, int] | None = None      # fixed reason -> count (text too long, not valid text ...)
+
+
+@dataclass(frozen=True)
+class _KnownTarget:
+    """The target of an article that states it (a filing's filer): the same shape as a linker's link."""
+    entity_id: str
+    target_kind: TargetKind
+    mention_score: int = 100         # the filer is the subject (PREREG_V0 4 rule value for a title mention)
 
 
 def record_id(article_id: str, entity_id: str) -> str:
     return f"{article_id}/{entity_id}"
 
 
-def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Sequence[datetime],
+def run(articles: Sequence, *, linker: Linker | None, scorer: sc.Scorer, decisions: Sequence[datetime],
         weights: cred.Weights = cred.PLACEHOLDER, source_id: str = "synthetic-newsroom",
-        event_key: events.EventKeyConfig | None = None) -> Stages:
-    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official."""
+        event_key: events.EventKeyConfig | None = None, calibration=None,
+        cluster_candidates: str = "all", rules: filing_rules.FilingRules = filing_rules.DEFAULT) -> Stages:
+    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official;
+    optional: ``entity_id`` (the article states its target, as a filing does: no linking; ``linker`` may then
+    be None), ``origin_id`` (its own origin, no text clustering), ``language`` ("en" by default),
+    ``amendment`` (an amended filing) and ``item_rows`` (several items in one filing); the last two are read
+    according to ``rules`` (core/didm/credibility/filing_rules.py; the default changes nothing).
+    ``body`` is handed to the scorer in memory and is not kept in anything this function returns.
+
+    ``calibration`` (DIDM-9/b) is a fitted direction map: an object with ``apply_direction(probs)`` and a
+    ``version`` (core/didm/calibration/isotonic.py CalibrationMap). With it, raw vectors are held to the
+    judgement rule only, every record carries the calibrated vector, and the version and the raw vectors
+    are kept next to the records. The caller must have fitted it on data earlier than these articles; the
+    pipeline cannot check that. ``cluster_candidates`` is passed to cluster.assign ("all" or "lsh").
+    """
+    if calibration is not None and not (callable(getattr(calibration, "apply_direction", None))
+                                        and isinstance(getattr(calibration, "version", None), str)):
+        raise PipelineError("calibration needs apply_direction() and a version")
     if list(decisions) != sorted(set(decisions)) or len(decisions) < 2:
         raise PipelineError("decisions must be at least two increasing times")
+    if not isinstance(rules, filing_rules.FilingRules):
+        raise PipelineError("rules must be a FilingRules")
+    articles = filing_rules.expand_items(articles, rules)          # several items in one filing (DIDM-9/d)
     ordered = sorted(articles, key=lambda a: (a.received_at, a.article_id))
     by_id = {a.article_id: a for a in ordered}
     if len(by_id) != len(ordered):
         raise PipelineError("duplicate article_id")
 
     # 1. origin clusters (text only; earlier articles only)
+    # An article that carries its own ``origin_id`` (a filing's accession number) is its own origin: filings
+    # of one form share a title, so text similarity would call two different filings one story.
+    by_text = [x for x in ordered if getattr(x, "origin_id", None) is None]
     assignment = {a.article_id: a for a in cluster.assign(
-        [cluster.Item(x.article_id, x.received_at, x.title) for x in ordered])}
+        [cluster.Item(x.article_id, x.received_at, x.title) for x in by_text], candidates=cluster_candidates)}
+    for x in ordered:
+        own = getattr(x, "origin_id", None)
+        if own is not None:
+            if not isinstance(own, str) or not own.strip():
+                raise PipelineError("origin_id must be a non-empty string")
+            assignment[x.article_id] = cluster.Assignment(x.article_id, cluster.cluster_id("filing|" + own), 1,
+                                                          x.article_id, 1.0)
     origin_of = {k: v.origin_article_id for k, v in assignment.items()}
 
     # 2. entity links, as of the article's day
     requests: list[ScoreRequest] = []
     mention_score: dict[tuple[str, str], int] = {}
+    rejected_requests: dict[str, int] = {}
     unlinked = 0
     for a in ordered:
-        links = linker.link(article_id=a.article_id, as_of=a.received_at.date(), title=a.title, body=a.body)
+        known = getattr(a, "entity_id", None)
+        if known is not None:
+            # a filing names its filer: the target is the filer, whatever names the title or the text contains
+            links = (_KnownTarget(known, TargetKind(getattr(a, "target_kind", "firm"))),)
+        else:
+            if linker is None:
+                raise PipelineError("an article without entity_id needs a linker")
+            links = linker.link(article_id=a.article_id, as_of=a.received_at.date(), title=a.title, body=a.body)
         unlinked += not links
         for link in links:
+            try:                                   # the request rules apply here too (text limits, valid text)
+                request = validate_request({
+                    "article_id": a.article_id, "language": getattr(a, "language", "en"), "title": a.title,
+                    "body": a.body, "target_kind": link.target_kind.value, "entity_id": link.entity_id,
+                    "entity_name": link.entity_id})
+            except JudgementError as exc:          # value-free rule text; the article is counted and left out
+                rejected_requests[str(exc)] = rejected_requests.get(str(exc), 0) + 1
+                continue
             mention_score[(a.article_id, link.entity_id)] = link.mention_score
-            requests.append(ScoreRequest(a.article_id, "en", a.title, a.body, link.target_kind, link.entity_id,
-                                         link.entity_id))
+            requests.append(request)
 
-    # 3. judgements (raw probabilities go into records here, so the batch is uncalibrated)
-    batch = sc.run_scorer(scorer, requests, calibrated=False)
+    # 3. judgements (without a map the raw probabilities go into records, so they must be record-ready)
+    batch = sc.run_scorer(scorer, requests, calibrated=calibration is not None)
 
     # 4. events and credibility reports, in order of receipt
     mentions = [events.Mention(req.article_id, req.entity_id, jud.event_type.value, by_id[req.article_id].received_at,
@@ -114,7 +169,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
             novelty_0_100=100.0 if assignment[req.article_id].rank_in_cluster == 1 else 0.0,   # stand-in, see E2E_V0
             origin_cluster_id=assignment[req.article_id].origin_cluster_id, p_credibility=pi,
             market_confirmation=MarketConfirmation.PENDING.value)))       # the event window cannot be over yet
-    assembled = sc.assemble_batch(pairs, scorer.info)
+    if calibration is None:
+        assembled = sc.assemble_batch(pairs, scorer.info)
+    else:
+        assembled = sc.assemble_batch(pairs, scorer.info, calibrate_direction=calibration.apply_direction,
+                                      calibration_version=calibration.version)
+    versions = {x.calibration_version for x in assembled.assembled}
+    if len(versions) > 1:
+        raise PipelineError("records of one run must share one calibration version")
     records = tuple(x.record for x in assembled.assembled)
     record_article = {r.record_id: r.record_id.split("/", 1)[0] for r in records}
     event_of = {record_id(req.article_id, req.entity_id): event_of_pair[(req.article_id, req.entity_id)]
@@ -122,7 +184,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
 
     # 6. shocks per decision, with the credibility as known at that decision
     cells: dict[tuple[int, str, str], shock.Cell] = {}
-    dropped = {"late_or_early": 0, "not_subject": 0, "no_type_or_target": 0, "repeated_origin": 0}
+    dropped = {"late_or_early": 0, "not_subject": 0, "no_type_or_target": 0, "repeated_origin": 0, "amendment": 0}
+    # amended filings: which records they are, and the expected sign of the latest earlier record of the event
+    amended = {r.record_id: bool(getattr(by_id[record_article[r.record_id]], "amendment", False)) for r in records}
+    earlier_sign: dict[str, float | None] = {}
+    last_sign: dict[str, float] = {}
+    for r in sorted(records, key=lambda r: (r.received_at, r.record_id)):
+        earlier_sign[r.record_id] = last_sign.get(event_of[r.record_id])
+        last_sign[event_of[r.record_id]] = r.direction_probs[0] - r.direction_probs[1]
     by_day: dict[int, list[ScoreRecord]] = {}
     position = 0
     for r in sorted(records, key=lambda r: r.received_at):
@@ -134,14 +203,20 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
         when = decisions[index]
         known = {r.record_id: cred.pi_at(by_event[event_of[r.record_id]], event_of[r.record_id], when, weights)
                  for r in group}
-        built, drop = shock.build(group, previous_decision=decisions[index - 1], decision=when, credibility=known)
+        group, override, skipped = filing_rules.amendment_adjustments(
+            group, is_amendment=amended, event_of=event_of, earlier_sign=earlier_sign, rules=rules)
+        dropped["amendment"] += skipped
+        built, drop = shock.build(group, previous_decision=decisions[index - 1], decision=when, credibility=known,
+                                  sign_override=override)
         for (entity, etype), cell in built.items():
             cells[(index, entity, etype.value)] = cell
-        for name in dropped:
+        for name in ("late_or_early", "not_subject", "no_type_or_target", "repeated_origin"):
             dropped[name] += getattr(drop, name)
     seals = {record_id(req.article_id, req.entity_id): jud.seal for req, jud in batch.judgements}
     return Stages(records, record_article, origin_of, event_of, reports, batch.reject_counts,
-                  assembled.reject_counts, unlinked, cells, dropped, weights.version, seals)
+                  assembled.reject_counts, unlinked, cells, dropped, weights.version, seals,
+                  calibration.version if calibration is not None else sc.UNCALIBRATED,
+                  {x.record.record_id: x.raw_direction_probs for x in assembled.assembled}, rejected_requests)
 
 
 def panel(stages: Stages, entity_ids: Sequence[str], n_decisions: int) -> dict[str, np.ndarray]:

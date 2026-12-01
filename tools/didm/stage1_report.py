@@ -8,6 +8,9 @@ The folder holds (JSON Lines unless noted):
                                                          "baselines": {"loughran-mcdonald": {...}, "ProsusAI/finbert": {...}}}
     <file named in scorers.json>                        one didm-judgement-v0 object per line
     links.jsonl                                         predicted links: {"article_id": ..., "entity_id": ...}
+    type_hints.jsonl (optional)                         rule hints for filings: {"article_id": ..., "entity_id": ...,
+                                                        "event_type_hint": ...}; adds the annotators' event-type
+                                                        kappa where the hint is "none" (reported, not gated)
 
 Prints the criteria table and one line ``STAGE1: GO|REVISE|NO-GO|INVALID``. It reads local files only:
 no network, no model calls. Gold labels and article text are licensed or private material and must
@@ -60,6 +63,8 @@ def load(folder: Path) -> dict:
         llm=run(scorers["llm"]),
         baselines={name: run(spec) for name, spec in scorers["baselines"].items()},
         predicted_links={(row["article_id"], row["entity_id"]) for row in _lines(folder / "links.jsonl")},
+        type_hints=({(row["article_id"], row["entity_id"]): row["event_type_hint"]
+                     for row in _lines(folder / "type_hints.jsonl")} if (folder / "type_hints.jsonl").exists() else None),
     ), by_pair
 
 

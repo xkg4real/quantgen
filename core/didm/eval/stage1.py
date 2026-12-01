@@ -127,6 +127,35 @@ def _index(labels: list[GoldLabel], what: str) -> dict[Key, GoldLabel]:
     return out
 
 
+def _hint_agreement(type_hints: Mapping[Key, str], keys: list[Key], a: dict, b: dict, g: dict) -> dict:
+    """Annotator agreement on event type by what the rule hinted. A typed hint is shown to the annotators
+    (LABELLING_GUIDE_V0 6.1), so agreement there is partly the hint's; where the hint is ``none`` the two
+    annotators chose from the text alone."""
+    allowed = {e.value for e in EventType}
+    stray = set(type_hints) - set(keys)
+    if stray:
+        raise Stage1Error("a type hint is for an item outside the gold set")
+    for value in type_hints.values():
+        if not isinstance(value, str) or value not in allowed:
+            raise Stage1Error("a type hint must be an event type value")
+    groups = {"hint_none": [k for k in keys if type_hints.get(k) == EventType.NONE.value],
+              "hint_typed": [k for k in keys if k in type_hints and type_hints[k] != EventType.NONE.value],
+              "no_hint": [k for k in keys if k not in type_hints]}
+    out: dict = {}
+    for name, members in groups.items():
+        out[f"n_{name}"] = len(members)
+        try:
+            out[f"kappa_event_type_{name}"] = metrics.cohen_kappa([a[k].event_type.value for k in members],
+                                                                 [b[k].event_type.value for k in members])
+        except metrics.MetricError:                 # no items, or a single label throughout
+            out[f"kappa_event_type_{name}"] = None
+    typed = groups["hint_typed"]
+    for who, labels in (("annotator_a", a), ("annotator_b", b), ("gold", g)):
+        out[f"{who}_follows_typed_hint"] = (sum(labels[k].event_type.value == type_hints[k] for k in typed) / len(typed)
+                                            if typed else None)
+    return out
+
+
 def _direction_row(j: Judgement) -> dict[str, float]:
     return dict(zip(DIRECTION_LABELS, j.direction_probs))
 
@@ -156,10 +185,17 @@ def _calibrated(field_name: str, labels: tuple[str, ...], rows: list[dict], outc
 def evaluate(*, annotator_a: list[GoldLabel], annotator_b: list[GoldLabel], gold: list[GoldLabel],
              llm: ScorerRun, baselines: Mapping[str, ScorerRun], predicted_links: set[tuple[str, str]],
              registry: cutoffs.Registry = cutoffs.REGISTRY, bootstrap_seed: int = 0,
-             bootstrap_resamples: int = 2000, config: Stage1Config | None = None) -> Stage1Report:
+             bootstrap_resamples: int = 2000, config: Stage1Config | None = None,
+             type_hints: Mapping[Key, str] | None = None) -> Stage1Report:
+    """``type_hints`` (DIDM-5/c): for items that came with an event-type hint from a rule (a filing's item
+    code or report name, docs/didm/EVENT_RULES_V0.md), (article_id, entity_id) -> the hinted type. With it
+    the report adds the annotators' event-type kappa separately for items whose hint is ``none``, items
+    with a typed hint and items with no hint. These are reported, never gated: the registered kappa is
+    the one over all items."""
     config = config or Stage1Config()
     a, b, g = _index(annotator_a, "annotator A"), _index(annotator_b, "annotator B"), _index(gold, "gold")
     notes: list[str] = []
+    remarks: list[str] = []          # information lines that never affect the verdict
     invalid: list[str] = []
 
     if set(a) != set(b):
@@ -202,6 +238,13 @@ def evaluate(*, annotator_a: list[GoldLabel], annotator_b: list[GoldLabel], gold
             raise Stage1Error(f"kappa on {name} is undefined (a single label throughout)")
         criteria.append(Criterion(f"human kappa ({name.replace('_', ' ')})", value, f">= {KAPPA_GO}", value >= KAPPA_GO))
     kappa = min(kappas[name] for name in config.kappa_fields)
+    if type_hints is not None:
+        info["type_hints"] = _hint_agreement(type_hints, keys, a, b, g)
+        part = info["type_hints"]
+        shown = "undefined" if part["kappa_event_type_hint_none"] is None else f"{part['kappa_event_type_hint_none']:.4f}"
+        # kept apart from ``notes``: any entry in ``notes`` before the verdict block means NO-GO
+        remarks.append(f"event-type kappa where the rule gave no type (hint none): {shown} on {part['n_hint_none']} items; "
+                       f"typed hint: {part['n_hint_typed']} items, no hint: {part['n_no_hint']} items (reported, not gated)")
     for name, value in kappas.items():
         if name not in config.kappa_fields:
             info[f"kappa_{name}"] = value
@@ -280,20 +323,20 @@ def evaluate(*, annotator_a: list[GoldLabel], annotator_b: list[GoldLabel], gold
 
     # verdict
     if invalid:
-        return Stage1Report("INVALID", tuple(criteria), tuple(invalid), info)
+        return Stage1Report("INVALID", tuple(criteria), tuple(invalid) + tuple(remarks), info)
     if kappa < KAPPA_NO_GO:
         notes.append(f"human kappa below {KAPPA_NO_GO}")
     if llm_le_finbert:
         notes.append("LLM does not beat FinBERT on direction macro-F1")
     if notes:
-        return Stage1Report("NO-GO", tuple(criteria), tuple(notes), info)
+        return Stage1Report("NO-GO", tuple(criteria), tuple(notes) + tuple(remarks), info)
     failed = [c.name for c in criteria if not c.passed]
     if not failed:
-        return Stage1Report("GO", tuple(criteria), (), info)
+        return Stage1Report("GO", tuple(criteria), tuple(remarks), info)
     if kappa < KAPPA_GO:
         notes.append(f"human kappa between {KAPPA_NO_GO} and {KAPPA_GO}: lower the number of event types")
     notes += [f"not met: {name}" for name in failed]
-    return Stage1Report("REVISE", tuple(criteria), tuple(notes), info)
+    return Stage1Report("REVISE", tuple(criteria), tuple(notes) + tuple(remarks), info)
 
 
 def render(report: Stage1Report) -> str:

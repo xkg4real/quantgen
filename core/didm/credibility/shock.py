@@ -56,12 +56,19 @@ def expected_sign(record: ScoreRecord) -> float:
 
 
 def build(records: Sequence[ScoreRecord], *, previous_decision: datetime, decision: datetime,
-          credibility: Mapping[str, float] | None = None) -> tuple[dict[tuple[str, EventType], Cell], Dropped]:
+          credibility: Mapping[str, float] | None = None,
+          sign_override: Mapping[str, float] | None = None) -> tuple[dict[tuple[str, EventType], Cell], Dropped]:
     """Shocks per (entity, event type) for the decision at ``decision``.
 
     ``credibility`` maps record_id to pi as known at the decision time; a record not in it uses its own
     ``p_credibility``. Records received before ``previous_decision`` or after ``decision`` are not read.
+    ``sign_override`` (record_id -> a value in [-2, 2]) replaces P(+1) - P(-1) for those records: an amended
+    filing counted by what it changed (core/didm/credibility/filing_rules.py). Empty by default.
     """
+    sign_override = sign_override or {}
+    for value in sign_override.values():
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not -2.0 <= value <= 2.0:
+            raise ShockError("a sign override must be a number in [-2, 2]")
     for name, value in (("previous_decision", previous_decision), ("decision", decision)):
         if not isinstance(value, datetime) or value.tzinfo is None:
             raise ShockError(f"{name} must be a timezone-aware datetime")
@@ -99,7 +106,7 @@ def build(records: Sequence[ScoreRecord], *, previous_decision: datetime, decisi
             pi = credibility.get(record.record_id, record.p_credibility)
             if isinstance(pi, bool) or not isinstance(pi, (int, float)) or not 0.0 <= pi <= 1.0:
                 raise ShockError("credibility must be a number in [0, 1]")
-            total += pi * expected_sign(record)
+            total += pi * sign_override.get(record.record_id, expected_sign(record))
             weight += pi
             entropy += pi * record.uncertainty_entropy
         cells[key] = Cell(key[0], key[1], total, abs(total), entropy / weight if weight > 0 else 0.0, len(group),

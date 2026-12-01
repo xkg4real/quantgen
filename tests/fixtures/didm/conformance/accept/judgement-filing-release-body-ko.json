@@ -1,0 +1,87 @@
+{
+  "kind": "judgement",
+  "note": "a Korean disclosure with a release body; direction read from the body is negative",
+  "request": {
+    "article_id": "fil-0002",
+    "language": "ko",
+    "title": "합성 공시: 영업(잠정)실적 — 가상 회사",
+    "body": "합성 보도자료입니다. 지어낸 수치: 매출 감소, 영업손실.",
+    "target_kind": "firm",
+    "entity_id": "KR:000000",
+    "entity_name": "가상 회사"
+  },
+  "judgement": {
+    "judgement_version": "didm-judgement-v0",
+    "article_id": "fil-0002",
+    "target_kind": "firm",
+    "entity_id": "KR:000000",
+    "p_subject": 0.98,
+    "event_type": "earnings",
+    "event_type_probs": {
+      "monetary_policy": 0.007142857142857141,
+      "inflation": 0.007142857142857141,
+      "employment": 0.007142857142857141,
+      "growth": 0.007142857142857141,
+      "fiscal": 0.007142857142857141,
+      "trade_tariffs": 0.007142857142857141,
+      "geopolitics": 0.007142857142857141,
+      "election_policy": 0.007142857142857141,
+      "earnings": 0.9,
+      "mergers_acquisitions": 0.007142857142857141,
+      "management": 0.007142857142857141,
+      "regulation_litigation": 0.007142857142857141,
+      "supply_chain": 0.007142857142857141,
+      "crypto_regulation_hack": 0.007142857142857141,
+      "none": 0.007142857142857141
+    },
+    "direction_probs": [
+      0.08,
+      0.74,
+      0.18
+    ],
+    "claim_status": "confirmed"
+  },
+  "scorer_info": {
+    "model_version": "fixture-model-0",
+    "prompt_sha256": "a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718",
+    "temperature": 0
+  },
+  "assembly": {
+    "article_id": "fil-0002",
+    "target_kind": "firm",
+    "entity_id": "KR:000000",
+    "record_id": "conf-f-0002",
+    "source_id": "opendart",
+    "published_at": "2026-11-06T00:00:00+09:00",
+    "received_at": "2026-11-09T09:00:00+09:00",
+    "relevance_0_100": 100.0,
+    "novelty_0_100": 100.0,
+    "origin_cluster_id": "cl-filing-0002",
+    "p_credibility": 1.0,
+    "market_confirmation": "PENDING"
+  },
+  "expected_record": {
+    "record_id": "conf-f-0002",
+    "source_id": "opendart",
+    "target_kind": "firm",
+    "entity_id": "KR:000000",
+    "published_at": "2026-11-06T00:00:00+09:00",
+    "received_at": "2026-11-09T09:00:00+09:00",
+    "relevance_0_100": 100.0,
+    "ess_like_0_100": 17.0,
+    "novelty_0_100": 100.0,
+    "origin_cluster_id": "cl-filing-0002",
+    "event_type": "earnings",
+    "direction_probs": [
+      0.08,
+      0.74,
+      0.18
+    ],
+    "uncertainty_entropy": 0.7335397772613093,
+    "p_credibility": 1.0,
+    "market_confirmation": "PENDING",
+    "model_version": "fixture-model-0",
+    "prompt_sha256": "a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718a1b2c3d4e5f60718",
+    "schema_version": "didm-score-v0"
+  }
+}

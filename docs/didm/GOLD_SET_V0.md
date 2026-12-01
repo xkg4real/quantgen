@@ -23,6 +23,9 @@
 ## 3. 쓰는 법
 
 ```python
-from core.didm.eval.sampling import Candidate, draw
-sample = draw(candidates, n=1200, seed=20261124)     # candidates: 저장소의 as_of()/history()로 읽은 메타데이터
+from core.didm.eval.sampling import candidates_from_rows, draw
+candidates, left_out = candidates_from_rows(rows, classify)   # rows: 저장소의 as_of()/history()로 읽은 메타데이터
+sample = draw(candidates, n=1200, seed=20261124)
 ```
+
+`candidates_from_rows`가 **약관 거르기**입니다 (2026-12-01 추가): 약관상 연구 표본에 쓸 수 없는 수집원 (`core/didm/ingest/terms.py`의 `RESEARCH_EXCLUDED`: Alpaca·Massive 뉴스, KRX 계열)과 `source_id`가 없는 줄은 후보가 되지 못하고 `left_out`에 수집원별로 세어집니다. `classify(row)`는 (시장, 출처 등급)을 돌려주는 호출자 함수입니다. 저장소 줄에서 후보를 만들 때는 `Candidate`를 직접 만들지 말고 이 함수를 거칩니다.
