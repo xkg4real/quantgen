@@ -14,11 +14,11 @@ task: data-source
 cycle: 2026-11-24
 done_ids: none
 next_ids: DS-5b, DS-5c, DS-5a
-updated_at: 2026-12-01T18:40:00+09:00
+updated_at: 2026-12-01T19:30:00+09:00
 stale_after_hours: 3
 waiting_on: owner
 work_branch: claude/ds-stage2-events-20261201
-work_commit: 520678e
+work_commit: 4bf993d
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -29,6 +29,11 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-12 — 2026-12-01T19:30+09:00
+
+- `claude/ds-stage2-events-20261201` @ 4bf993d: GDELT type_of v0 (event_rules 4절 표, 대상 종류별, 테마 이름 미검증), DIDM_DEV Alias JSON → Linker 그대로 (stage2_events.link_gdelt), --aliases. 시험 36, didm 489 OK.
+- 다음: GKG 테마 목록 대조 (data.gdeltproject.org 허용 필요), 실제 별칭 사전 (수집 옵션 결정 뒤).
 
 ## DATA_SOURCE (Claude) DS-11 — 2026-12-01T18:40+09:00
 
