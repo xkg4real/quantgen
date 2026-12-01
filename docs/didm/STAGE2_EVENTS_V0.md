@@ -52,6 +52,7 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 ## 6. 미검증
 
 - OpenDART 보고서명 규칙 (`EVENT_RULES_V0` 3절 전부 미검증) — 실측 뒤 고침.
+- OpenDART 조회공시 답변 (풍문·보도 확인/부인/미확정)은 수집 목록에 들어오지만, 답변 뒤 풍문 요지에 `합병`·`소송` 같은 말이 있으면 부인한 풍문도 그 유형의 사건이 됨 — `EVENT_RULES_V0` 3.1절 (제안만, 코드 그대로).
 - GDELT 유형 (`type_of`)은 아직 규칙 없음 → 지금은 유형 없는 언급으로만 붙음. 유형 규칙은 DIDM_DEV와 정할 일.
 - 별칭 사전은 아직 없음 (SAMPLE_EXPANSION 8절) → `--aliases`는 손으로 만든 JSON.
 
