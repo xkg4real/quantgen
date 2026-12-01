@@ -14,11 +14,11 @@ task: data-source
 cycle: 2026-11-24
 done_ids: none
 next_ids: DS-5b, DS-5c, DS-5a
-updated_at: 2026-11-25T01:40:00+09:00
+updated_at: 2026-12-01T18:40:00+09:00
 stale_after_hours: 3
 waiting_on: owner
-work_branch: claude/ds-home-reason-codes-20261124 (+ claude/ds-review-fixes-20261124@9663a99, claude/ds-fedwatch-20261124@5e971c0, claude/ds-edgar-history-20261124@927375b, claude/ds-5bc-news-20261124@4a646ce)
-work_commit: 4919ec1 (DS-10, on DS-9 ac67b19)
+work_branch: claude/ds-stage2-events-20261201
+work_commit: 520678e
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -29,6 +29,12 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-11 — 2026-12-01T18:40+09:00
+
+- GPT 수정 a0aab45 (GDELT 파일 시각 검사)·fa5dd53 (terms 정규화, 뉴스 연결 확인 1회·미저장) 검토: 의도와 맞음.
+- DS-11: `claude/ds-stage2-events-20261201` @ 520678e (integration2 7d3338b 기준) — core/didm/ingest/stage2_events.py, tools/didm/stage2_events.py, docs/didm/STAGE2_EVENTS_V0.md, 시험 15 + 변형 8. didm 485 OK.
+- 다음: GDELT 유형 규칙·별칭 사전 (DIDM_DEV와), OpenDART 보고서명 실측 보정.
 
 ## DATA_SOURCE (Claude) GDELT 원문·DS-9·DS-10 — 2026-11-25T01:40+09:00
 
