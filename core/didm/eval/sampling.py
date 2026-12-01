@@ -6,7 +6,9 @@ x calendar month of receipt; each stratum gets a share proportional to its size 
 the draw inside a stratum is a seeded shuffle. Same candidates and seed give the same sample.
 
 Standard library only; no network, no clock reads. Candidates are passed in by the caller, which
-reads them from the point-in-time store.
+reads them from the point-in-time store and turns the rows into candidates with ``candidates_from_rows``:
+that function is the terms guard (core/didm/ingest/terms.py), so rows of a source whose terms keep it
+out of research samples never become candidates.
 """
 from __future__ import annotations
 
@@ -14,6 +16,9 @@ import random
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Any, Callable, Iterable, Mapping
+
+from core.didm.ingest.terms import research_rows
 
 MARKETS = ("EN", "KR")
 TIERS = (1, 2, 3)
@@ -44,6 +49,42 @@ class Candidate:
     def stratum(self) -> tuple[str, int, str]:
         day = self.received_at.astimezone(timezone.utc)
         return (self.market, self.source_tier, f"{day.year:04d}-{day.month:02d}")
+
+
+def candidates_from_rows(rows: Iterable[Any], classify: Callable[[Any], tuple[str, int] | None]) -> tuple[list[Candidate], dict[str, int]]:
+    """Store rows (dicts or StoredItem: source_id, item_id, received_at) -> candidates, and what was left out.
+
+    Rows of research-excluded sources, and rows with no source_id, are dropped first (``research_rows``)
+    and counted by source under "excluded:<source_id>". ``classify(row)`` gives (market, source_tier), or
+    None for a row that is not an article to label (counted under "not_classified"). The article_id is
+    "<source_id>:<item_id>", so the same item id from two sources stays two candidates.
+    """
+    rows = list(rows)
+    allowed = research_rows(rows)
+    kept_ids = {id(r) for r in allowed}
+    left_out: dict[str, int] = {}
+    for row in rows:
+        if id(row) not in kept_ids:
+            source = row.get("source_id") if isinstance(row, Mapping) else getattr(row, "source_id", None)
+            name = "excluded:" + (source.strip() if isinstance(source, str) and source.strip() else "no_source_id")
+            left_out[name] = left_out.get(name, 0) + 1
+    out: list[Candidate] = []
+    for row in allowed:
+        get = row.get if isinstance(row, Mapping) else (lambda k, _row=row: getattr(_row, k, None))
+        label = classify(row)
+        if label is None:
+            left_out["not_classified"] = left_out.get("not_classified", 0) + 1
+            continue
+        item_id, received = get("item_id"), get("received_at")
+        if not isinstance(item_id, str) or not item_id.strip():
+            raise SamplingError("a row has no item_id")
+        if isinstance(received, str):
+            try:
+                received = datetime.fromisoformat(received)
+            except ValueError:
+                raise SamplingError("received_at is not an ISO 8601 time") from None
+        out.append(Candidate(f"{get('source_id').strip()}:{item_id.strip()}", label[0], label[1], received))
+    return out, left_out
 
 
 def draw(candidates: list[Candidate], n: int, seed: int) -> list[Candidate]:

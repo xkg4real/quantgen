@@ -184,6 +184,41 @@ def candidates(n=6000, seed=1):
 
 
 class GoldSetSampling(unittest.TestCase):
+    def test_rows_of_excluded_sources_never_become_candidates(self):
+        """Terms guard (core/didm/ingest/terms.py): Alpaca, Massive and KRX rows are for connection checks only."""
+        from core.didm.ingest import terms
+        when = "2026-10-05T01:00:00+00:00"
+        rows = [{"source_id": "gdelt-gkg2", "item_id": "g1", "received_at": when},
+                {"source_id": "sec-edgar", "item_id": "e1", "received_at": when},
+                {"source_id": "alpaca-news", "item_id": "a1", "received_at": when},
+                {"source_id": "massive-news", "item_id": "m1", "received_at": when},
+                {"source_id": "Massive-News ", "item_id": "m2", "received_at": when},     # spelling does not get round it
+                {"source_id": "krx-openapi", "item_id": "k1", "received_at": when},
+                {"item_id": "x1", "received_at": when},                                    # no source: cannot be shown allowed
+                {"source_id": "gdelt-gkg2", "item_id": "g2", "received_at": when},
+                {"source_id": "opendart", "item_id": "g1", "received_at": when}]
+        classify = lambda row: None if row["item_id"] == "g2" else (("KR", 1) if row["source_id"] == "opendart" else ("EN", 2))
+        got, left_out = sampling.candidates_from_rows(rows, classify)
+        self.assertEqual([c.article_id for c in got], ["gdelt-gkg2:g1", "sec-edgar:e1", "opendart:g1"])
+        self.assertEqual([(c.market, c.source_tier) for c in got], [("EN", 2), ("EN", 2), ("KR", 1)])
+        self.assertEqual(got[0].received_at, datetime(2026, 10, 5, 1, 0, tzinfo=UTC))
+        self.assertEqual(left_out, {"excluded:alpaca-news": 1, "excluded:massive-news": 1, "excluded:Massive-News": 1,
+                                    "excluded:krx-openapi": 1, "excluded:no_source_id": 1, "not_classified": 1})
+        for source in terms.excluded_sources():                                 # every id on the list, as it grows
+            only = [{"source_id": source, "item_id": "z", "received_at": when}]
+            self.assertEqual(sampling.candidates_from_rows(only, classify), ([], {"excluded:" + source: 1}))
+
+        class Item:                                                             # the store's row object works too
+            def __init__(self, source_id): self.source_id, self.item_id, self.received_at = source_id, "i1", when
+        got, left_out = sampling.candidates_from_rows([Item("alpaca-news"), Item("sec-edgar")], lambda row: ("EN", 1))
+        self.assertEqual(([c.article_id for c in got], left_out), (["sec-edgar:i1"], {"excluded:alpaca-news": 1}))
+        with self.assertRaises(sampling.SamplingError):
+            sampling.candidates_from_rows([{"source_id": "sec-edgar", "item_id": "", "received_at": when}], classify)
+        with self.assertRaises(sampling.SamplingError):
+            sampling.candidates_from_rows([{"source_id": "sec-edgar", "item_id": "e", "received_at": "yesterday"}], classify)
+        with self.assertRaises(sampling.SamplingError):                         # a time without a zone is refused
+            sampling.candidates_from_rows([{"source_id": "sec-edgar", "item_id": "e", "received_at": "2026-10-05T01:00:00"}], classify)
+
     def test_same_seed_same_sample_and_size_rules(self):
         pool = candidates()
         one, two, other = sampling.draw(pool, 1200, 7), sampling.draw(pool, 1200, 7), sampling.draw(pool, 1200, 8)
