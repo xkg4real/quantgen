@@ -1,8 +1,8 @@
 # DIDM_DEV 세션 인계 문서
 
 - session: DIDM_DEV (https://claude.ai/code/session_016uB1jj8iv57xVbx6EbLLwq), 메인: QUANTGEN/MAIN (session_01H6RrzMUzF8vwK8xkX977mB)
-- updated_at: 2026-12-01 20:30 KST
-- work_branch: `claude/didm-dev-20261124` (main b872d8c에서 시작), work_commit: `afcd6d82` (통합 ② `claude/integration2-20261124` @ 7d3338b를 98af9eef로 병합한 위)
+- updated_at: 2026-12-01 22:00 KST
+- work_branch: `claude/didm-dev-20261124` (main b872d8c에서 시작), work_commit: `b5d0aeb1` (통합 ② `claude/integration2-20261124` @ 7d3338b를 98af9eef로 병합한 위)
 - 수정 전용 브랜치: `claude/didm-contract-fixes-20261124` @ `feed288` (3626913에서, 통합 PR ①에 합쳐짐: 메인 703aa01)
 - PR: 없음 (메인이 통합 PR로 묶음; 이 세션은 PR을 열지 않음). 원장은 메인이 씀.
 
@@ -41,8 +41,11 @@
 | DIDM-9/b 보정 지도를 끼운 끝에서 끝까지 배선 시험 | 끝 (판정 없음) | b5ecde46 | `tests.didm_e2e_acceptance` 24 OK (약 45초); 과신 채점기 오차 0.257 → 보정 후 0.100; 변형 9개 생존 0 |
 | DIDM-9/c 유형 오판 민감도·사건 키 대안 (**탐색, 판정 아님**) | 끝 | f91c67f6 | `tests.didm_event_key_explore_acceptance` 4 OK; `python -B tools/didm/event_key_explore.py --out <저장소 밖> --seeds 3` |
 | DIDM-S2/a 표본 경로 영향 메모 + 제안서 13절·질문 15~18 + 정답 집합 추출의 약관 거르기 | 끝 (문서, **미적용**) | afcd6d82 | `tests.didm_stage1_acceptance` 31 OK; 사전등록 무변경 |
+| DIDM-S2/b 경로 B 배선: 요청 본문 규칙(제목 500·본문 200,000자, 빈 본문은 null), 본문 누출 시험, 공시 적합성 사례 8개, 공시형 합성 세계 | 끝 (배선 시험, 실제 공시를 받거나 저장하는 코드 없음) | cf2c946c | `tests.didm_filing_body_acceptance` 16 OK, 계약 52 OK; 변형 14개 생존 0 |
+| DIDM-4/c Stage 0 시도 2회용 격자 초안 | 끝 (**미등록·미실행**, `power.py`·`ATTEMPTS` 무변경) | a4566516 | `tests.didm_stage0_acceptance` 38 OK |
+| DIDM-5/b 주석 안내 공시용 절 초안 | 끝 (초안, 적용 전) | b5d0aeb1 | 문서 |
 
-개발 브랜치 전체 (2026-12-01, 통합 ② 병합 뒤): `tests/didm_*` 28개 모듈 (DATA_SOURCE 것 포함) + handoff_doc 582 OK (약 70초). 등록된 ID 번호는 통합 브랜치 `docs/nautilus_bridge/REMAINING_WORK_2026-11-24.md` 2.2절 (DIDM-6 기준선 래퍼, 7 개체 연결·군집화, 8 시장 확인, 9 신뢰 상태·충격).
+개발 브랜치 전체 (2026-12-01, 통합 ② 병합 뒤): `tests/didm_*` 29개 모듈 (DATA_SOURCE 것 포함) 585 OK (약 70초). 등록된 ID 번호는 통합 브랜치 `docs/nautilus_bridge/REMAINING_WORK_2026-11-24.md` 2.2절 (DIDM-6 기준선 래퍼, 7 개체 연결·군집화, 8 시장 확인, 9 신뢰 상태·충격).
 
 DIDM-5 문서: `docs/didm/STAGE1_TOOLS_V0.md` (재는 방법과 해석 5가지), `GOLD_SET_V0.md` (표본 규칙), `LABELLING_GUIDE_V0.md` (주석자 안내 초안), `SCORE_SCHEMA_V1_PROPOSAL.md` (보정 지도 버전 필드 제안, 미적용).
 
@@ -63,8 +66,11 @@ DIDM-5 문서: `docs/didm/STAGE1_TOOLS_V0.md` (재는 방법과 해석 5가지),
 - **DIDM 도입 순서 (소유자 결정, main `docs/product/Q_SCORE_V03.md`):** DIDM은 TRADEGEN에 먼저 구현. 이 세션은 `core/didm` 연구·검증 코드만 하고 `core/research/qscore.py`·분석 엔진·화면에 연결하지 않음.
 - 사건 키는 그대로 (대상 + 유형 + 7일 창). 유형 오판이 10%면 여러 매체가 보도한 주장의 21~24%가 갈라짐 (탐색, `EVENT_KEY_SENSITIVITY_EXPLORE.md`). Stage 1 뒤 실제 혼동 행렬·사건 밀도로 다시 볼 것.
 - 판단 v1 필드 제안 (`stance`, `speaker`, `stance_probs`): `SCORE_SCHEMA_V1_PROPOSAL.md` 3.2절, 미적용.
-- 메인에 제안해 둔 "자료·정답 집합·소유자 답 없이 할 수 있는 일" 6가지 (공시 본문 채점 계약 시험, 시도 2회용 Stage 0 격자 초안, 판단 v1 검증기 초안, 주석 안내 공시용 절, 유형 확률을 쓰는 키 탐색, 공시형 합성 세계 e2e): 메인 지시 대기.
+- 다음 후보 (메인 지시 대기): `available_at` 변환 배선, 정정공시 규칙 선택지 시험, 공시용 정답 합성 예시와 "힌트가 none인 줄" κ 분리.
 - `runtime-smoke.yml`의 DIDM unittest 줄에는 새 시험 모듈을 이 세션이 직접 더함 (메인 지시 2026-12-01, 중복 없이). 준법 기준선은 여전히 메인.
+- **경로 B에서 드러난 것 (`E2E_V0.md` 2.2절):** 공시는 접수번호를 원출처로 써야 함 (서식 제목이 겹침, `pipeline.run`은 글의 `origin_id`를 읽음); 정정공시가 충격을 한 번 더 냄 (규칙 미정); 과거 공시의 `available_at` → `received_at` 변환은 아직 없음. 실행기는 이제 요청 규칙을 거침 (`Stages.rejected_requests`).
+- 시도 2회 격자는 초안뿐 (`STAGE0_ATTEMPT2_GRID_DRAFT.md`): 소유자 답 → 초안 수정 → 격자·관문·규칙을 먼저 커밋 → 실행 → `ATTEMPTS` 한 줄. 그 전에는 돌리지 않음.
+- 메인이 지금은 하지 말라고 한 것 (2026-12-01): 판단 v1 검증기 (승인 전), 유형 확률을 쓰는 사건 키 탐색 (Stage 1 뒤).
 - `confirm_repository_trust`는 부르지 않음 (메인 알림 2026-11-24: 부르면 세션이 신뢰 기기 전용이 되어 메인이 닿지 못함).
 - 이 컨테이너에는 scipy·matplotlib이 없음. DIDM 코드는 numpy와 표준 라이브러리만 씀.
 - 미검증: 호스트 CI, Python 3.13 이외 판에서의 Stage 0 숫자 일치.
