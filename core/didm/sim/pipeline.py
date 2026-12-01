@@ -26,7 +26,7 @@ from core.didm.entities import cluster
 from core.didm.entities.linker import Linker
 from core.didm.llm import cutoffs
 from core.didm.llm import scorer as sc
-from core.didm.llm.judgement import ScoreRequest
+from core.didm.llm.judgement import JudgementError, ScoreRequest, validate_request
 from core.didm.llm.schema import MarketConfirmation, ScoreRecord
 from core.didm.models import confirmation, confirmation_log
 
@@ -52,6 +52,7 @@ class Stages:
     judgement_seal: dict[str, str]                       # record_id -> hash of the validated judgement
     calibration_version: str = sc.UNCALIBRATED           # the direction map every record was assembled with
     raw_direction: dict[str, tuple[float, float, float]] | None = None   # record_id -> the scorer's own vector
+    rejected_requests: dict[str, int] | None = None      # fixed reason -> count (text too long, not valid text ...)
 
 
 def record_id(article_id: str, entity_id: str) -> str:
@@ -62,7 +63,9 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
         weights: cred.Weights = cred.PLACEHOLDER, source_id: str = "synthetic-newsroom",
         event_key: events.EventKeyConfig | None = None, calibration=None,
         cluster_candidates: str = "all") -> Stages:
-    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official.
+    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official;
+    optional: ``origin_id`` (its own origin, no text clustering) and ``language`` ("en" by default).
+    ``body`` is handed to the scorer in memory and is not kept in anything this function returns.
 
     ``calibration`` (DIDM-9/b) is a fitted direction map: an object with ``apply_direction(probs)`` and a
     ``version`` (core/didm/calibration/isotonic.py CalibrationMap). With it, raw vectors are held to the
@@ -81,21 +84,39 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
         raise PipelineError("duplicate article_id")
 
     # 1. origin clusters (text only; earlier articles only)
+    # An article that carries its own ``origin_id`` (a filing's accession number) is its own origin: filings
+    # of one form share a title, so text similarity would call two different filings one story.
+    by_text = [x for x in ordered if getattr(x, "origin_id", None) is None]
     assignment = {a.article_id: a for a in cluster.assign(
-        [cluster.Item(x.article_id, x.received_at, x.title) for x in ordered], candidates=cluster_candidates)}
+        [cluster.Item(x.article_id, x.received_at, x.title) for x in by_text], candidates=cluster_candidates)}
+    for x in ordered:
+        own = getattr(x, "origin_id", None)
+        if own is not None:
+            if not isinstance(own, str) or not own.strip():
+                raise PipelineError("origin_id must be a non-empty string")
+            assignment[x.article_id] = cluster.Assignment(x.article_id, cluster.cluster_id("filing|" + own), 1,
+                                                          x.article_id, 1.0)
     origin_of = {k: v.origin_article_id for k, v in assignment.items()}
 
     # 2. entity links, as of the article's day
     requests: list[ScoreRequest] = []
     mention_score: dict[tuple[str, str], int] = {}
+    rejected_requests: dict[str, int] = {}
     unlinked = 0
     for a in ordered:
         links = linker.link(article_id=a.article_id, as_of=a.received_at.date(), title=a.title, body=a.body)
         unlinked += not links
         for link in links:
+            try:                                   # the request rules apply here too (text limits, valid text)
+                request = validate_request({
+                    "article_id": a.article_id, "language": getattr(a, "language", "en"), "title": a.title,
+                    "body": a.body, "target_kind": link.target_kind.value, "entity_id": link.entity_id,
+                    "entity_name": link.entity_id})
+            except JudgementError as exc:          # value-free rule text; the article is counted and left out
+                rejected_requests[str(exc)] = rejected_requests.get(str(exc), 0) + 1
+                continue
             mention_score[(a.article_id, link.entity_id)] = link.mention_score
-            requests.append(ScoreRequest(a.article_id, "en", a.title, a.body, link.target_kind, link.entity_id,
-                                         link.entity_id))
+            requests.append(request)
 
     # 3. judgements (without a map the raw probabilities go into records, so they must be record-ready)
     batch = sc.run_scorer(scorer, requests, calibrated=calibration is not None)
@@ -163,7 +184,7 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
     return Stages(records, record_article, origin_of, event_of, reports, batch.reject_counts,
                   assembled.reject_counts, unlinked, cells, dropped, weights.version, seals,
                   calibration.version if calibration is not None else sc.UNCALIBRATED,
-                  {x.record.record_id: x.raw_direction_probs for x in assembled.assembled})
+                  {x.record.record_id: x.raw_direction_probs for x in assembled.assembled}, rejected_requests)
 
 
 def panel(stages: Stages, entity_ids: Sequence[str], n_decisions: int) -> dict[str, np.ndarray]:

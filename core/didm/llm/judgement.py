@@ -39,6 +39,11 @@ JUDGEMENT_VERSION = "didm-judgement-v0"
 CLAIM_STATUSES = ("reported", "confirmed")
 LANGUAGES = ("en", "ko")
 SUM_TOLERANCE = 1e-6
+# Request text limits (this contract's own values, not registered): a headline, and a body up to the
+# size of a long press release with its tables. Longer text is refused, not cut: a silently cut body
+# would be scored as if it were the whole document.
+MAX_TITLE_CHARS = 500
+MAX_BODY_CHARS = 200_000
 
 # Field order is the contract: the JSON Schema export and the conformance fixtures follow it.
 JUDGEMENT_REQUIRED = (
@@ -66,12 +71,14 @@ class ScoreRequest:
 
     ``body`` may be None (headline-only feeds). ``entity_name`` is the display name
     shown to the model; a name-masked prompt passes the masked value (PREREG_V0 5.4).
-    Article text lives only in memory here: it is never written into a judgement or a record.
+    Article text lives only in memory here: it is never written into a judgement or a record, and the
+    request's own printed form (repr, and so any log line or error message built from it) leaves the
+    title and the body out.
     """
     article_id: str
     language: str
-    title: str
-    body: str | None
+    title: str = field(repr=False)
+    body: str | None = field(repr=False)
     target_kind: TargetKind
     entity_id: str | None
     entity_name: str | None
@@ -116,9 +123,16 @@ def validate_request(raw: Mapping[str, Any]) -> ScoreRequest:
     title = raw["title"]
     if not isinstance(title, str) or not title.strip():
         raise JudgementError("title must be a non-empty string")
+    if len(title) > MAX_TITLE_CHARS:
+        raise JudgementError(f"title must be at most {MAX_TITLE_CHARS} characters")
+    _plain_text(title, "title")
     body = raw["body"]
-    if body is not None and not isinstance(body, str):
-        raise JudgementError("body must be a string or null")
+    if body is not None:
+        if not isinstance(body, str) or not body.strip():
+            raise JudgementError("body must be a non-empty string or null")      # no text is null, not ""
+        if len(body) > MAX_BODY_CHARS:
+            raise JudgementError(f"body must be at most {MAX_BODY_CHARS} characters")
+        _plain_text(body, "body")
     kind, entity = _target(raw)
     name = raw["entity_name"]
     if kind is TargetKind.NONE:
@@ -223,6 +237,17 @@ def check_record_ready(judgement: Judgement) -> None:
 
 # --- helpers ---
 
+def _plain_text(text: str, name: str) -> None:
+    """Text a scorer can be handed as it is: encodable as UTF-8 (no lone surrogate from a bad decode)
+    and without NUL. The message names the field only."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise JudgementError(f"{name} must be valid Unicode text") from None
+    if "\x00" in text:
+        raise JudgementError(f"{name} must not contain NUL")
+
+
 def _exact_fields(raw: Mapping[str, Any], required: tuple[str, ...], what: str) -> None:
     extra = set(raw) - set(required)
     if extra:
@@ -275,6 +300,7 @@ def _type_probs(value: Any) -> tuple[tuple[str, float], ...]:
 
 
 __all__ = [
-    "CLAIM_STATUSES", "JUDGEMENT_REQUIRED", "JUDGEMENT_VERSION", "LANGUAGES", "REQUEST_REQUIRED",
+    "CLAIM_STATUSES", "JUDGEMENT_REQUIRED", "JUDGEMENT_VERSION", "LANGUAGES", "MAX_BODY_CHARS", "MAX_TITLE_CHARS",
+    "REQUEST_REQUIRED",
     "Judgement", "JudgementError", "ScoreRequest", "check_record_ready", "is_validated", "validate_judgement", "validate_request",
 ]

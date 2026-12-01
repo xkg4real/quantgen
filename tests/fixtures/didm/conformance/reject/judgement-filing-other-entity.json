@@ -1,0 +1,46 @@
+{
+  "kind": "judgement",
+  "note": "a judgement about another company than the filer DIDM asked about",
+  "request": {
+    "article_id": "fil-0001",
+    "language": "en",
+    "title": "Synthetic form 8-K Item 2.02 Results of Operations: Synthetic Holdings",
+    "body": "Synthetic release. Invented figures for a wiring check: revenue up, margin flat.",
+    "target_kind": "firm",
+    "entity_id": "US:SYNH",
+    "entity_name": "Synthetic Holdings"
+  },
+  "judgement": {
+    "judgement_version": "didm-judgement-v0",
+    "article_id": "fil-0001",
+    "target_kind": "firm",
+    "entity_id": "US:OTHR",
+    "p_subject": 0.99,
+    "event_type": "earnings",
+    "event_type_probs": {
+      "monetary_policy": 0.004999999999999997,
+      "inflation": 0.004999999999999997,
+      "employment": 0.004999999999999997,
+      "growth": 0.004999999999999997,
+      "fiscal": 0.004999999999999997,
+      "trade_tariffs": 0.004999999999999997,
+      "geopolitics": 0.004999999999999997,
+      "election_policy": 0.004999999999999997,
+      "earnings": 0.93,
+      "mergers_acquisitions": 0.004999999999999997,
+      "management": 0.004999999999999997,
+      "regulation_litigation": 0.004999999999999997,
+      "supply_chain": 0.004999999999999997,
+      "crypto_regulation_hack": 0.004999999999999997,
+      "none": 0.004999999999999997
+    },
+    "direction_probs": [
+      0.62,
+      0.13,
+      0.25
+    ],
+    "claim_status": "confirmed"
+  },
+  "expect": "target does not match",
+  "json_schema_detects": false
+}
