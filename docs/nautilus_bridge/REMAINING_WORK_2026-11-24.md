@@ -111,6 +111,7 @@
 | DS-11 | Stage 2 사건 목록(오프라인): EDGAR 8-K 제출 목록과 소유자가 내려받은 OpenDART 공시 목록 파일에 DS-9 규칙을 적용한 사건 표, DS-10 GDELT와 "대상 + 유형 + 첫 보도 뒤 7일 창"으로 묶기. 본문 저장 없음 | DS-9, DS-10 뒤. 표본 경로는 소유자 결정(OA-62) 전까지 메인의 되돌릴 수 있는 결정 (2026-12-01 등록) |
 | DS-12 | GDELT 사건 유형 규칙 v0(`type_of`: GKG 테마·CAMEO 코드 → 14유형, 정밀도 우선)과 DIDM 별칭 사전 연결(새 형식 없이 `core/didm/entities/linker.py` 구조를 읽음, 실데이터는 저장소 밖) | DS-11 뒤 (2026-12-01 등록) |
 | DS-13 | 별칭 원자료 수집 옵션: `--edgar-names`(submissions JSON의 이름·이전 이름·티커), `--opendart-corpcodes`(corpCode.xml), `--sec-ticker-file`(소유자 파일). `kind = entity_alias_source` 행, 새 호스트 없음, KRX 계열 제외 | DS-12 뒤. 사전 조립은 DIDM_DEV (2026-12-01 등록) |
+| DS-14 | 과거 공시의 "그때 볼 수 있었던 시각"(`available_at`: EDGAR acceptanceDateTime, OpenDART rcept_dt 다음 날) 규칙과 과거 재현·실시간 읽기 구분, 사건 표의 `origin_id`(접수번호)를 DIDM 요청에 넘기는 계약 시험 | DS-11, DIDM-S2/b 뒤 (2026-12-01 등록) |
 
 ### 2.4 결제·계정·키 (QUANTGEN/MAIN -> PAYMENTS_ACCOUNT_KEYS)
 
