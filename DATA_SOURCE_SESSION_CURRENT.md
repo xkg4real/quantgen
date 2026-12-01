@@ -14,7 +14,7 @@ task: data-source
 cycle: 2026-11-24
 done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14, DS-15
 next_ids: DS-5a
-updated_at: 2026-12-01T19:55:00+09:00
+updated_at: 2026-12-01T20:40:00+09:00
 stale_after_hours: 3
 waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
@@ -29,6 +29,11 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) ⑨-4/2/e (메인 배정) — 2026-12-01T20:40+09:00
+
+- 새 브랜치 `claude/r94e-forecast-line-20261201` @ 7fcaeb5 (기준 `claude/r94d-baselines-20261201` a37848b, 캐시 없는 sparse 체크아웃): core/adoption/forecast_rules.py (F-2 DM 줄, forecast_eval.dm_test 그대로, F-7·M-5 α 0.10/0.05·500 원점, 6.2 경계, B-Q4 Clark-West 참고 줄, M-14 홀드아웃, 결과 조립 없음), 시험 ForecastLinesF2 14 (손으로 푼 DM t = -11), 제품 문서 ⑨-4/2/e 절 (소유자 질문 5), FACTS 행.
+- 검사: adoption 71 + strategy_exposure·ar1_decay 9 = 80 OK, 변형 26/26 검출. 원장 기록·병합·기준선 갱신은 메인 몫. DS 작업 브랜치 (claude/ds-stage2-events-20261201 @ 95caecb)는 그대로.
 
 ## DATA_SOURCE (Claude) DS-15 — 2026-12-01T19:55+09:00
 
