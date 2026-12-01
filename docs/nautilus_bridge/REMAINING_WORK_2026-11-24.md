@@ -117,6 +117,7 @@
 | DS-13 | 별칭 원자료 수집 옵션: `--edgar-names`(submissions JSON의 이름·이전 이름·티커), `--opendart-corpcodes`(corpCode.xml), `--sec-ticker-file`(소유자 파일). `kind = entity_alias_source` 행, 새 호스트 없음, KRX 계열 제외 | DS-12 뒤. 사전 조립은 DIDM_DEV (2026-12-01 등록) |
 | DS-14 | 과거 공시의 "그때 볼 수 있었던 시각"(`available_at`: EDGAR acceptanceDateTime, OpenDART rcept_dt 다음 날) 규칙과 과거 재현·실시간 읽기 구분, 사건 표의 `origin_id`(접수번호)를 DIDM 요청에 넘기는 계약 시험 | DS-11, DIDM-S2/b 뒤 (2026-12-01 등록) |
 | DS-15 | OpenDART 조회공시 답변·풍문 해명 공시를 유형표에서 빼고 별도 출력(origin_id, 입장 확정/부인/미확정/모름, 요지 글자 저장 없음)으로 분리 — 부인한 풍문이 사건이 되던 오류 수정 | DS-14 뒤 (2026-12-01 등록) |
+| DS-16 | 과거 휴장표 후보(서명 전): NYSE(2015~2024 이상)·KRX(2015~2025) 휴장·반일장·개장 시각 후보 파일과 출처표, 소유자 서명 안내. 서명된 세트(`core/calendars/data/`, MANIFEST v1.0.0)는 고치지 않음 | ⑨-4/2/e 뒤. 서명은 소유자 (2026-12-01 등록) |
 
 ### 2.4 결제·계정·키 (QUANTGEN/MAIN -> PAYMENTS_ACCOUNT_KEYS)
 
