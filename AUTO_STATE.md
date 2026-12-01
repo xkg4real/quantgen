@@ -1,7 +1,7 @@
 ---
 kind: auto_snapshot
 reason: rate_limit_error
-created_at: 2026-12-01T06:21:37+09:00
+created_at: 2026-12-01T12:20:51+09:00
 source_branch: claude/amazing-gauss-tdiguu
 source_head: 3a0371b
 upstream: none
@@ -66,7 +66,7 @@ da3c344 same-answer test: report every difference, floats within rel 1e-6 / abs 
 ## Claude의 마지막 메시지
 
 ```
-You've hit your monthly spend limit · your weekly limit resets 8am (UTC)
+You've hit your weekly limit · resets 8am (UTC) · out of usage credits
 ```
 
 이 스냅샷은 턴이 `rate_limit` 오류로 끝나서 만들어졌습니다.
