@@ -13,8 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
+from core.didm.calibration import isotonic as iso
 from core.didm.credibility import events
 from core.didm.credibility import state as cred
+from core.didm.entities import cluster
 from core.didm.entities.linker import Linker
 from core.didm.llm import cutoffs
 from core.didm.llm import schema as s
@@ -293,6 +295,166 @@ class SmallWorld(unittest.TestCase):
         self.assertEqual(bigger, sum(abs(c.probs[0] - c.probs[1]) > 1e-12 for c in multi))   # independent reports add up
 
 
+DIRECTIONS = ("+1", "-1", "0")
+FIT_SHARE = 0.6                # the map is fitted on claims of the first 60% of days and judged on the rest
+
+
+def distort(probs, power: float) -> list[float]:
+    """A monotone miscalibration: power above 1 sharpens (over-confident), below 1 flattens."""
+    q = np.asarray(probs, dtype=float) ** power
+    q = q / q.sum()
+    return [float(q[0]), float(q[1]), max(0.0, float(1.0 - q[0] - q[1]))]
+
+
+class DistortedScorer(WorldScorer):
+    """The world's probabilities pushed through ``distort``: the right order, the wrong sizes."""
+
+    def __init__(self, world: nr.World, power: float):
+        super().__init__(world)
+        self.power = power
+
+    def judge(self, request):
+        answer = super().judge(request)
+        if answer["event_type"] != "none":
+            answer["direction_probs"] = distort(answer["direction_probs"], self.power)
+        return answer
+
+
+def fit_direction_map(world: nr.World, power: float, seed: int = 5) -> iso.CalibrationMap:
+    """What Stage 1 would do with a gold set, on synthetic truth: one labelled item per EARLIER claim (the
+    label is drawn from the claim's true probabilities), raw value = what the distorted scorer says."""
+    rng = np.random.default_rng(seed)
+    cut = int(world.n_days * FIT_SHARE)
+    earlier = [c for c in world.claims if c.day < cut]
+    labels = [DIRECTIONS[int(rng.choice(3, p=np.asarray(c.probs) / sum(c.probs)))] for c in earlier]
+    rows = [dict(zip(DIRECTIONS, distort(c.probs, power))) for c in earlier]
+    return iso.fit_map("direction", DIRECTIONS, rows, labels)
+
+
+def later_error(world: nr.World, stages: pl.Stages, oracle: np.ndarray) -> tuple[float, float]:
+    """On the days after the fit window, cells where the world has a shock: mean absolute error, and the
+    slope of the true shock on the pipeline's shock (1 = sizes are right, below 1 = too large)."""
+    cut = int(world.n_days * FIT_SHARE)
+    got = pl.panel(stages, world.entity_ids, world.n_days + 1)["shock"][1:][cut:]
+    want = oracle[cut:]
+    cells = want != 0
+    g, w = got[cells], want[cells]
+    return float(np.abs(g - w).mean()), float((g @ w) / (g @ g))
+
+
+class CalibratedRun(unittest.TestCase):
+    """DIDM-9/b: the same run with a direction calibration map in the path. A wiring check with a made-up
+    miscalibration; the tolerances are this test's own and no verdict follows from them."""
+    MAE_TOLERANCE = 0.15       # shock units (one fully credible, fully directional origin = 1)
+    SLOPE_TOLERANCE = 0.10
+
+    @classmethod
+    def setUpClass(cls):
+        cls.world = nr.build()
+        cls.oracle = nr.oracle_shocks(cls.world)["shock"]
+        cls.runs = {}
+        for power in (2.0, 0.5):
+            fitted = fit_direction_map(cls.world, power)
+            # candidate search for the clusters (DIDM-7/a) to keep four full runs short; 12b checks the clusters
+            cls.runs[power] = (fitted, run(cls.world, scorer=DistortedScorer(cls.world, power), cluster_candidates="lsh"),
+                               run(cls.world, scorer=DistortedScorer(cls.world, power), calibration=fitted,
+                                   cluster_candidates="lsh"))
+
+    def test_12_calibrated_shocks_are_within_tolerance_and_uncalibrated_ones_are_not(self):
+        for power, (fitted, raw, calibrated) in self.runs.items():
+            self.assertGreater(fitted.n_fit, 600)
+            mae_raw, slope_raw = later_error(self.world, raw, self.oracle)
+            mae_cal, slope_cal = later_error(self.world, calibrated, self.oracle)
+            self.assertLess(mae_cal, self.MAE_TOLERANCE, power)
+            self.assertLess(abs(slope_cal - 1.0), self.SLOPE_TOLERANCE, power)
+            self.assertGreater(mae_raw, self.MAE_TOLERANCE, power)
+            self.assertGreater(abs(slope_raw - 1.0), 2 * self.SLOPE_TOLERANCE, power)
+            # over-confident scorer: shocks too large (slope below 1); under-confident: too small
+            self.assertEqual(slope_raw < 1.0, power > 1.0)
+
+    def test_12b_records_carry_the_calibrated_vector_and_the_sidecar_the_raw_one(self):
+        fitted, raw, calibrated = self.runs[2.0]
+        self.assertEqual(calibrated.calibration_version, fitted.version)
+        self.assertRegex(fitted.version, "^iso-direction-[0-9a-f]{16}$")
+        self.assertEqual(raw.calibration_version, sc.UNCALIBRATED)
+        self.assertEqual(len(calibrated.records), len(raw.records))
+        claim_of = {a.article_id: a.claim for a in self.world.articles}
+        claims = {c.index: c for c in self.world.claims}
+        changed = 0
+        for record in calibrated.records[:400]:
+            vector = calibrated.raw_direction[record.record_id]
+            claim = claim_of[calibrated.record_article[record.record_id]]
+            if claim is not None:
+                self.assertEqual(list(vector), distort(claims[claim].probs, 2.0))          # what the scorer said
+            self.assertEqual(record.direction_probs, fitted.apply_direction(vector))        # what the record holds
+            self.assertAlmostEqual(record.ess_like_0_100, s.ess_like(record.direction_probs[0], record.direction_probs[1]))
+            self.assertEqual(s.validate_record(record.as_dict()), record)
+            changed += record.direction_probs != vector
+        self.assertGreater(changed, 100)
+        for record in raw.records[:400]:
+            self.assertEqual(record.direction_probs, raw.raw_direction[record.record_id])   # no map: raw goes in
+        # the map changes sizes only: links, clusters, events, credibility and the judgement seals are the same
+        for name in ("origin_of", "event_of", "reports", "judgement_seal", "unlinked_articles", "dropped"):
+            self.assertEqual(getattr(calibrated, name), getattr(raw, name), name)
+        self.assertEqual([r.p_credibility for r in calibrated.records], [r.p_credibility for r in raw.records])
+        self.assertEqual(calibrated.origin_of, {a.article_id: a.origin for a in self.world.articles})
+
+    def test_12c_the_map_was_fitted_on_earlier_claims_only(self):
+        world = self.world
+        cut = int(world.n_days * FIT_SHARE)
+        # changing every later claim's probabilities cannot change the map (it never saw them)
+        altered = replace(world, claims=tuple(c if c.day < cut else replace(c, probs=(0.2, 0.2, 0.6)) for c in world.claims))
+        self.assertEqual(fit_direction_map(altered, 2.0).version, self.runs[2.0][0].version)
+        self.assertNotEqual(fit_direction_map(world, 2.0, seed=6).version, self.runs[2.0][0].version)
+
+
+class CalibratedPath(unittest.TestCase):
+    """Small world: what the calibrated path accepts and refuses."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.world = nr.build(n_firms=8, n_days=60, seed=11, event_rate=0.3)
+        rows = [dict(zip(DIRECTIONS, c.probs)) for c in cls.world.claims]
+        cls.identity_like = iso.fit_map("direction", DIRECTIONS, rows, [DIRECTIONS[i % 3] for i in range(len(rows))])
+
+    def test_12d_a_raw_vector_only_the_calibrated_path_can_take(self):
+        """A float32-style vector: sums to 1 within 1e-6, but P(+1) + P(-1) is above 1 by more than 1e-9."""
+        world = self.world
+        target = next(a.article_id for a in world.articles if a.claim is not None)
+
+        class Float32Scorer(WorldScorer):
+            def judge(self, request):
+                answer = super().judge(request)
+                if request.article_id == target:
+                    answer["direction_probs"] = [0.6 + 3e-8, 0.4, 0.0]
+                return answer
+
+        plain = run(world, scorer=Float32Scorer(world))
+        self.assertEqual(sum(plain.rejected_judgements.values()), 1)                 # refused before assembly
+        self.assertNotIn(target, plain.record_article.values())
+        mapped = run(world, scorer=Float32Scorer(world), calibration=self.identity_like)
+        self.assertEqual((mapped.rejected_judgements, mapped.rejected_assembly), ({}, {}))
+        self.assertIn(target, mapped.record_article.values())
+        rid = next(r for r, a in mapped.record_article.items() if a == target)
+        self.assertEqual(mapped.raw_direction[rid], (0.6 + 3e-8, 0.4, 0.0))
+
+    def test_12e_a_bad_map_is_refused_or_counted_never_recorded(self):
+        world = self.world
+        for bad in (object(), lambda v: v, type("M", (), {"apply_direction": lambda self, v: v, "version": 3})()):
+            with self.assertRaises(pl.PipelineError):
+                run(world, calibration=bad)
+        unnamed = type("M", (), {"apply_direction": lambda self, v: v, "version": sc.UNCALIBRATED})()
+        with self.assertRaises(sc.JudgementError):                                   # a map needs its own version
+            run(world, calibration=unnamed)
+        broken = type("M", (), {"apply_direction": lambda self, v: (0.9, 0.9, 0.0), "version": "broken-1"})()
+        stages = run(world, calibration=broken)
+        self.assertEqual(stages.records, ())
+        self.assertEqual(list(stages.rejected_assembly), ["calibrated direction_probs must sum to 1"])
+        self.assertEqual(stages.cells, {})
+        with self.assertRaises(cluster.ClusterError):                                # the option reaches the clustering
+            run(world, cluster_candidates="fast")
+
+
 class EventKeyRule(unittest.TestCase):
     """Condition 10: three independent reports raise credibility three times; a report after the window is a new event."""
     T0 = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
@@ -330,6 +492,30 @@ class EventKeyRule(unittest.TestCase):
         self.assertEqual(len(set(events.assign(same_claim).values())), 1)
         by_day = events.assign(same_claim, config=events.EventKeyConfig(mode="calendar_day"))
         self.assertEqual(len(set(by_day.values())), 2)                     # the day-unit alternative splits them
+
+    def test_type_key_alternatives_for_the_sensitivity_exploration(self):
+        """DIDM-9/c. The decided key keeps the full type; "group" and "none" are exploration only."""
+        self.assertEqual(events.EventKeyConfig().type_key, "type")
+        self.assertEqual(set(events.TYPE_GROUPS), {e.value for e in s.EventType} - {"none"})
+        self.assertEqual(sorted(set(events.TYPE_GROUPS.values())), ["corporate", "macro", "policy"])
+        when = self.T0
+        ms = [events.Mention("a0", "SYN:001", "earnings", when, "c0"),
+              events.Mention("a1", "SYN:001", "management", when + timedelta(hours=1), "c1"),      # same group
+              events.Mention("a2", "SYN:001", "inflation", when + timedelta(hours=2), "c2"),       # other group
+              events.Mention("a3", "SYN:002", "earnings", when + timedelta(hours=3), "c3"),        # other target
+              events.Mention("a4", "SYN:001", "earnings", when + timedelta(days=8), "c4")]         # after the window
+        def groups(type_key):
+            key = events.assign(ms, config=events.EventKeyConfig(type_key=type_key))
+            by_event: dict[str, list[str]] = {}
+            for m in ms:
+                by_event.setdefault(key[(m.article_id, m.entity_id)], []).append(m.article_id)
+            return sorted(by_event.values())
+        self.assertEqual(groups("type"), [["a0"], ["a1"], ["a2"], ["a3"], ["a4"]])
+        self.assertEqual(groups("group"), [["a0", "a1"], ["a2"], ["a3"], ["a4"]])
+        self.assertEqual(groups("none"), [["a0", "a1", "a2"], ["a3"], ["a4"]])
+        self.assertEqual(events.assign(ms), events.assign(ms, config=events.EventKeyConfig(type_key="type")))
+        with self.assertRaises(events.EventError):
+            events.EventKeyConfig(type_key="coarse")
 
     def test_other_targets_and_types_are_other_events_and_order_does_not_matter(self):
         ms = self.mentions([timedelta(0), timedelta(hours=1)])

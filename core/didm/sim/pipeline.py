@@ -50,6 +50,8 @@ class Stages:
     dropped: dict[str, int]
     weights_version: str
     judgement_seal: dict[str, str]                       # record_id -> hash of the validated judgement
+    calibration_version: str = sc.UNCALIBRATED           # the direction map every record was assembled with
+    raw_direction: dict[str, tuple[float, float, float]] | None = None   # record_id -> the scorer's own vector
 
 
 def record_id(article_id: str, entity_id: str) -> str:
@@ -58,8 +60,19 @@ def record_id(article_id: str, entity_id: str) -> str:
 
 def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Sequence[datetime],
         weights: cred.Weights = cred.PLACEHOLDER, source_id: str = "synthetic-newsroom",
-        event_key: events.EventKeyConfig | None = None) -> Stages:
-    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official."""
+        event_key: events.EventKeyConfig | None = None, calibration=None,
+        cluster_candidates: str = "all") -> Stages:
+    """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official.
+
+    ``calibration`` (DIDM-9/b) is a fitted direction map: an object with ``apply_direction(probs)`` and a
+    ``version`` (core/didm/calibration/isotonic.py CalibrationMap). With it, raw vectors are held to the
+    judgement rule only, every record carries the calibrated vector, and the version and the raw vectors
+    are kept next to the records. The caller must have fitted it on data earlier than these articles; the
+    pipeline cannot check that. ``cluster_candidates`` is passed to cluster.assign ("all" or "lsh").
+    """
+    if calibration is not None and not (callable(getattr(calibration, "apply_direction", None))
+                                        and isinstance(getattr(calibration, "version", None), str)):
+        raise PipelineError("calibration needs apply_direction() and a version")
     if list(decisions) != sorted(set(decisions)) or len(decisions) < 2:
         raise PipelineError("decisions must be at least two increasing times")
     ordered = sorted(articles, key=lambda a: (a.received_at, a.article_id))
@@ -69,7 +82,7 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
 
     # 1. origin clusters (text only; earlier articles only)
     assignment = {a.article_id: a for a in cluster.assign(
-        [cluster.Item(x.article_id, x.received_at, x.title) for x in ordered])}
+        [cluster.Item(x.article_id, x.received_at, x.title) for x in ordered], candidates=cluster_candidates)}
     origin_of = {k: v.origin_article_id for k, v in assignment.items()}
 
     # 2. entity links, as of the article's day
@@ -84,8 +97,8 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
             requests.append(ScoreRequest(a.article_id, "en", a.title, a.body, link.target_kind, link.entity_id,
                                          link.entity_id))
 
-    # 3. judgements (raw probabilities go into records here, so the batch is uncalibrated)
-    batch = sc.run_scorer(scorer, requests, calibrated=False)
+    # 3. judgements (without a map the raw probabilities go into records, so they must be record-ready)
+    batch = sc.run_scorer(scorer, requests, calibrated=calibration is not None)
 
     # 4. events and credibility reports, in order of receipt
     mentions = [events.Mention(req.article_id, req.entity_id, jud.event_type.value, by_id[req.article_id].received_at,
@@ -114,7 +127,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
             novelty_0_100=100.0 if assignment[req.article_id].rank_in_cluster == 1 else 0.0,   # stand-in, see E2E_V0
             origin_cluster_id=assignment[req.article_id].origin_cluster_id, p_credibility=pi,
             market_confirmation=MarketConfirmation.PENDING.value)))       # the event window cannot be over yet
-    assembled = sc.assemble_batch(pairs, scorer.info)
+    if calibration is None:
+        assembled = sc.assemble_batch(pairs, scorer.info)
+    else:
+        assembled = sc.assemble_batch(pairs, scorer.info, calibrate_direction=calibration.apply_direction,
+                                      calibration_version=calibration.version)
+    versions = {x.calibration_version for x in assembled.assembled}
+    if len(versions) > 1:
+        raise PipelineError("records of one run must share one calibration version")
     records = tuple(x.record for x in assembled.assembled)
     record_article = {r.record_id: r.record_id.split("/", 1)[0] for r in records}
     event_of = {record_id(req.article_id, req.entity_id): event_of_pair[(req.article_id, req.entity_id)]
@@ -141,7 +161,9 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
             dropped[name] += getattr(drop, name)
     seals = {record_id(req.article_id, req.entity_id): jud.seal for req, jud in batch.judgements}
     return Stages(records, record_article, origin_of, event_of, reports, batch.reject_counts,
-                  assembled.reject_counts, unlinked, cells, dropped, weights.version, seals)
+                  assembled.reject_counts, unlinked, cells, dropped, weights.version, seals,
+                  calibration.version if calibration is not None else sc.UNCALIBRATED,
+                  {x.record.record_id: x.raw_direction_probs for x in assembled.assembled})
 
 
 def panel(stages: Stages, entity_ids: Sequence[str], n_decisions: int) -> dict[str, np.ndarray]:
