@@ -20,7 +20,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from core.didm.credibility import events, shock
+from core.didm.credibility import events, filing_rules, shock
 from core.didm.credibility import state as cred
 from core.didm.entities import cluster
 from core.didm.entities.linker import Linker
@@ -62,9 +62,11 @@ def record_id(article_id: str, entity_id: str) -> str:
 def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Sequence[datetime],
         weights: cred.Weights = cred.PLACEHOLDER, source_id: str = "synthetic-newsroom",
         event_key: events.EventKeyConfig | None = None, calibration=None,
-        cluster_candidates: str = "all") -> Stages:
+        cluster_candidates: str = "all", rules: filing_rules.FilingRules = filing_rules.DEFAULT) -> Stages:
     """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official;
-    optional: ``origin_id`` (its own origin, no text clustering) and ``language`` ("en" by default).
+    optional: ``origin_id`` (its own origin, no text clustering), ``language`` ("en" by default),
+    ``amendment`` (an amended filing) and ``item_rows`` (several items in one filing); the last two are read
+    according to ``rules`` (core/didm/credibility/filing_rules.py; the default changes nothing).
     ``body`` is handed to the scorer in memory and is not kept in anything this function returns.
 
     ``calibration`` (DIDM-9/b) is a fitted direction map: an object with ``apply_direction(probs)`` and a
@@ -78,6 +80,9 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
         raise PipelineError("calibration needs apply_direction() and a version")
     if list(decisions) != sorted(set(decisions)) or len(decisions) < 2:
         raise PipelineError("decisions must be at least two increasing times")
+    if not isinstance(rules, filing_rules.FilingRules):
+        raise PipelineError("rules must be a FilingRules")
+    articles = filing_rules.expand_items(articles, rules)          # several items in one filing (DIDM-9/d)
     ordered = sorted(articles, key=lambda a: (a.received_at, a.article_id))
     by_id = {a.article_id: a for a in ordered}
     if len(by_id) != len(ordered):
@@ -163,7 +168,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
 
     # 6. shocks per decision, with the credibility as known at that decision
     cells: dict[tuple[int, str, str], shock.Cell] = {}
-    dropped = {"late_or_early": 0, "not_subject": 0, "no_type_or_target": 0, "repeated_origin": 0}
+    dropped = {"late_or_early": 0, "not_subject": 0, "no_type_or_target": 0, "repeated_origin": 0, "amendment": 0}
+    # amended filings: which records they are, and the expected sign of the latest earlier record of the event
+    amended = {r.record_id: bool(getattr(by_id[record_article[r.record_id]], "amendment", False)) for r in records}
+    earlier_sign: dict[str, float | None] = {}
+    last_sign: dict[str, float] = {}
+    for r in sorted(records, key=lambda r: (r.received_at, r.record_id)):
+        earlier_sign[r.record_id] = last_sign.get(event_of[r.record_id])
+        last_sign[event_of[r.record_id]] = r.direction_probs[0] - r.direction_probs[1]
     by_day: dict[int, list[ScoreRecord]] = {}
     position = 0
     for r in sorted(records, key=lambda r: r.received_at):
@@ -175,10 +187,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
         when = decisions[index]
         known = {r.record_id: cred.pi_at(by_event[event_of[r.record_id]], event_of[r.record_id], when, weights)
                  for r in group}
-        built, drop = shock.build(group, previous_decision=decisions[index - 1], decision=when, credibility=known)
+        group, override, skipped = filing_rules.amendment_adjustments(
+            group, is_amendment=amended, event_of=event_of, earlier_sign=earlier_sign, rules=rules)
+        dropped["amendment"] += skipped
+        built, drop = shock.build(group, previous_decision=decisions[index - 1], decision=when, credibility=known,
+                                  sign_override=override)
         for (entity, etype), cell in built.items():
             cells[(index, entity, etype.value)] = cell
-        for name in dropped:
+        for name in ("late_or_early", "not_subject", "no_type_or_target", "repeated_origin"):
             dropped[name] += getattr(drop, name)
     seals = {record_id(req.article_id, req.entity_id): jud.seal for req, jud in batch.judgements}
     return Stages(records, record_article, origin_of, event_of, reports, batch.reject_counts,
