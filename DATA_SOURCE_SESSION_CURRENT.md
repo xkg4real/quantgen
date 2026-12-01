@@ -12,13 +12,13 @@ reason: milestone
 from: claude
 task: data-source
 cycle: 2026-11-24
-done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14
+done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14, DS-15
 next_ids: DS-5a
-updated_at: 2026-12-01T19:40:00+09:00
+updated_at: 2026-12-01T19:55:00+09:00
 stale_after_hours: 3
 waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
-work_commit: eff2f8d
+work_commit: 95caecb
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -29,6 +29,11 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-15 — 2026-12-01T19:55+09:00
+
+- `claude/ds-stage2-events-20261201` @ 95caecb: event_rules.inquiry_answer (조회공시 답변·해명 이름 → stance confirmed/denied/undetermined/unknown, has_gist, refile_by, amendment; 3절 유형표 적용 안 함), stage2_events.inquiry_answers/answer_rows (사건 표 밖, untyped에도 안 셈, 두 시간 기준), CLI --answers-out, 셈 opendart_inquiry_answers. 문서 EVENT_RULES_V0 3.1 (접두어·입장 표 마커, 시험이 코드와 대조), STAGE2_EVENTS_V0 9절 (DIDM 경계: 판단 v1 stance 승인 뒤 DIDM_DEV가 연결).
+- 검사: tests.didm_inquiry_answers_acceptance 13 OK, 변형 15 모두 잡힘, tests/didm_* 전체 OK, runtime-smoke 등록.
 
 ## DATA_SOURCE (Claude) DS-14 — 2026-12-01T19:40+09:00
 
