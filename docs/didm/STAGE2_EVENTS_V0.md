@@ -16,6 +16,7 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 | `--aliases` | GDELT GKG 행을 대상에 잇는 별칭 JSON `{"별칭": "cik:…" 또는 "dart:…"}` (없으면 GDELT 안 씀) |
 | `--from`, `--to` | 공개 시각 범위 (기본 2015-01-01 ~ 2024-12-31) |
 | `--as-of` | 그 시각의 결정이 볼 수 있었던 것만으로 표를 만듦 |
+| `--time-basis` | `live` (기본, 받은 시각까지 따짐) / `replay` (과거 재현, 공개 시각만 따짐) — 8절 |
 | `--out` | `.csv` 또는 `.json`, **저장소 밖**만 허용 |
 
 출력: `stage2 events: edgar_filings N, edgar_untyped N, opendart_filings N, opendart_untyped N, events N, gdelt_mentions N, groups N -> 파일`.
@@ -35,7 +36,7 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 | `known_at` | 저장소 received_at (파일 입력은 파일 수정 시각) |
 | `visible_at` | max(`known_at`, 공개 기준) — 공개 기준 = 초 단위면 `first_public_at`, 날짜 단위면 `first_public_at` + 1일 (그날 몇 시에 나왔는지 모름) |
 
-`as_of(t)` / `--as-of t`는 `visible_at ≤ t`인 것만 씁니다 → **공개 전이나 받기 전의 조회에는 그 행이 보이지 않습니다** (시험: 공개 1초 전, 공개 뒤 받기 전, 날짜 단위 23시간 뒤 모두 안 보임). 과거 연구의 "+1 거래일" 지연 (PREREG 5절 1항)은 DIDM_DEV가 이 표 위에서 적용합니다.
+`live_as_of(t)` / `--as-of t`는 `visible_at ≤ t`인 것만 씁니다 → **공개 전이나 받기 전의 조회에는 그 행이 보이지 않습니다** (시험: 공개 1초 전, 공개 뒤 받기 전, 날짜 단위 23시간 뒤 모두 안 보임). 과거 연구의 "+1 거래일" 지연 (PREREG 5절 1항)은 DIDM_DEV가 이 표 위에서 적용합니다.
 
 ## 4. 묶기 (메인 결정 2026-11-24, 제안서 질문 14)
 
@@ -46,7 +47,7 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 
 ## 5. 표 열 (본문·제목 없음)
 
-`group_id`, `entity_id`, `event_type`, `first_public_at`, `first_known_at`, `filings`, `gdelt_mentions`, `sources`, `refs` (accession / rcept_no), `codes` (맞은 8-K 항목 / 보고서명 조각), `amendment_only`. 회사 이름·보고서 제목·기사 제목은 넣지 않음 (시험 확인).
+`group_id`, `entity_id`, `event_type`, `first_public_at`, `first_known_at`, `first_visible_at`, `time_basis` (`live`/`replay`), `filings`, `gdelt_mentions`, `sources`, `origin_ids` (accession / rcept_no; DS-14 전 이름은 `refs`), `codes` (맞은 8-K 항목 / 보고서명 조각), `amendment_only`. 회사 이름·보고서 제목·기사 제목은 넣지 않음 (시험 확인).
 
 ## 6. 미검증
 
@@ -62,3 +63,26 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 - **시점:** 언급의 `visible_at` = max(파일 시각, 받은 시각) 그대로 (3절). 별칭 유효 기간도 행의 공개일로 판단하므로 나중에 생긴 별칭으로 과거 기사를 잇지 않습니다.
 - 명령: `--aliases <별칭 JSON>`을 주면 `--from`~`--to` 창의 GKG 행을 이 방식으로 잇습니다 (예전 `{{별칭: id}}` 형식은 더 이상 받지 않음).
 - Linker에서 고칠 곳은 발견하지 못했습니다 (DIDM_DEV 몫, 수정 안 함). 참고: GKG 조직 이름은 소문자로 오므로 티커처럼 대소문자가 맞아야 하는 짧은 별칭은 태그에서 거의 안 맞습니다 (정밀도 쪽으로 안전).
+
+## 8. 과거 재현 시각과 원출처 번호 (DS-14, 2026-12-01)
+
+- 배경: DIDM_DEV의 공시형 합성 세계 (DIDM-S2/b, `E2E_V0.md` 2.2절)에서 두 가지가 드러남. ① 서식 제목이 겹쳐 제목 유사도로 묶으면 다른 공시가 한 묶음이 됨 → 공시는 접수번호를 원출처 (`origin_id`)로 씀. ③ 나중에 모은 과거 공시는 `known_at` (수집 시각)이 공개 몇 년 뒤라 실시간 규칙으로는 과거 결정을 재현할 수 없음.
+
+### 8.1 두 시간 기준 (이름부터 구분, 섞으면 거부)
+
+| 기준 | 만들 때 | 읽기 | `visible_at` |
+|---|---|---|---|
+| 실시간 `live` (기본) | `edgar_events(rows)` | `live_as_of(items, t)` | max(`known_at`, 공개 기준) |
+| 과거 재현 `replay` | `edgar_events(rows, basis="replay")` (OpenDART·GDELT도 같음) | `replay_as_of(items, t)` | 공개 기준 = `available_at` (`known_at`은 남기되 쓰지 않음) |
+
+- `available_at(row)` (공시 행): EDGAR acceptanceDateTime이 있으면 그 시각 그대로 (초 단위). 날짜만 있으면 (acceptance 없는 EDGAR, OpenDART `rcept_dt` 전부) **다음 날 00:00 (뉴욕 / 서울)** — 3절의 날짜 단위 +1일과 같은 규칙. GDELT는 15분 파일 시각 (DS-10 `gdelt_files.available_at`).
+- 거부 (`Stage2Error`): `live_as_of`에 재현 항목, `replay_as_of`에 실시간 항목, `group`·`filing_articles`에 두 기준을 섞은 입력, 알 수 없는 기준 이름. 기준을 말하지 않는 일반 `as_of`는 없앰.
+- 시험 (`tests/didm_stage2_replay_acceptance.py`): 2026년에 모은 2024년 공시를 재현 읽기는 공개 직후부터 보고 실시간 읽기는 못 봄 / 재현 읽기도 나중 공시는 못 봄 (묶음 포함) / acceptance 1초 전 안 보임 / OpenDART 접수일 23:59:59 KST 안 보임, 다음 날 00:00 KST 보임 / 날짜만 있는 EDGAR 뉴욕 자정 경계 / 섞기 거부.
+- **생존 편향:** 과거 재현은 사후 수집이라, 수집 전에 정정·철회·삭제된 공시는 빠졌을 수 있습니다. 재현 읽기는 "그때 있었던 것"이 아니라 "수집할 때까지 남아 있던 것 중 그때 공개된 것"만 봅니다. 이 편향은 이 코드로 고칠 수 없으므로 결과 해석에 적어야 합니다.
+- 표본 계획 3절의 "다음 거래일 시가"는 시장 반응 창을 맞추는 규칙이라 이 표 위에서 (DIDM_DEV 쪽) 적용합니다. 여기의 `available_at`은 "볼 수 있었던 가장 이른 시각"입니다.
+
+### 8.2 DIDM에 넘기는 공시 한 건 (`filing_articles`)
+
+- 사건 목록 → 공시마다 `FilingArticle` 하나: `article_id` (`sec-edgar:<accession>` / `opendart:<rcept_no>`), **`origin_id` (접수번호)**, `source_id`, `entity_id` (`cik:`/`dart:`), `event_types` (우선순위 순), `published_at`, `received_at` (= 그 기준의 `visible_at`), `time_basis`, `amendment`. 같은 공시를 두 번 모아도 한 건.
+- 필드 이름은 DIDM 파이프라인 (`core/didm/sim/pipeline.run`의 `articles`)과 같습니다: `article_id`, `received_at`, `published_at`, `origin_id` (DIDM-S2/b, cf2c946). 제목·본문·출처 등급·입장·공식 여부는 DIDM 몫 (제목·본문은 호출자가 메모리로만 가져옴, 여기 저장 안 함).
+- 계약 시험: 이름 일치, `judgement.validate_request`가 `article_id`·`entity_id`를 받음, `pipeline.record_id` 형식, 표의 `origin_ids` 열. DIDM 파일은 읽기만 했습니다.

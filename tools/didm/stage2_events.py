@@ -6,8 +6,11 @@
 
 No network. Reads the collected store read-only (sec-edgar, opendart, gdelt-gkg2 rows), plus files the owner
 downloaded: EDGAR submissions JSON (``--edgar-file``) and OpenDART list.json pages (``--opendart-file``).
-A file's rows count as received at the file's modification time. The output holds identifiers, event types,
-times and counts only (no titles, no article text) and must be written outside the repository.
+A file's rows count as received at the file's modification time. ``--time-basis replay`` (DS-14) re-creates
+past decisions from filings collected after the fact: visibility is the public time alone (acceptance time, or
+the next day for a date-only filing), never the collection time; withdrawn filings may be missing (survivorship).
+The output holds identifiers, event types, times and counts only (no titles, no article text) and must be written
+outside the repository.
 Rules: docs/didm/STAGE2_EVENTS_V0.md; code: core/didm/ingest/stage2_events.py.
 """
 from __future__ import annotations
@@ -68,18 +71,19 @@ def file_rows(edgar_files: list[str], opendart_files: list[str]) -> dict[str, li
 
 
 def build(data_dir: Path | None, edgar_files: list[str], opendart_files: list[str], aliases: list | None,
-          start: datetime, end: datetime, as_of: datetime | None) -> tuple[list[dict], dict]:
+          start: datetime, end: datetime, as_of: datetime | None,
+          basis: str = s2.LIVE) -> tuple[list[dict], dict]:
     rows = store_rows(data_dir) if data_dir else {s: [] for s in SOURCES}
     extra = file_rows(edgar_files, opendart_files)
     edgar = [r for r in rows["sec-edgar"] + extra["sec-edgar"] if start <= r["published_at"] <= end]
     dart = [r for r in rows["opendart"] + extra["opendart"] if start <= r["published_at"] <= end]
-    ev_edgar, none_edgar = s2.edgar_events(edgar)
-    ev_dart, none_dart = s2.opendart_events(dart)
+    ev_edgar, none_edgar = s2.edgar_events(edgar, basis=basis)
+    ev_dart, none_dart = s2.opendart_events(dart, basis=basis)
     mentions = []
     if aliases:
         from core.didm.entities.linker import Linker
         window = [sel.row for sel in gdelt_files.select(rows[gdelt.SOURCE_GKG], start, end)]
-        mentions = s2.link_gdelt(window, Linker(s2.aliases_from_records(aliases)))
+        mentions = s2.link_gdelt(window, Linker(s2.aliases_from_records(aliases)), basis=basis)
     groups = s2.group(ev_edgar + ev_dart, mentions, when=as_of)
     counts = {"edgar_filings": len(edgar), "edgar_untyped": none_edgar, "opendart_filings": len(dart),
               "opendart_untyped": none_dart, "events": len(ev_edgar) + len(ev_dart), "gdelt_mentions": len(mentions),
@@ -101,8 +105,8 @@ def write(table: list[dict], path: Path) -> None:
     if path.suffix.lower() == ".json":
         path.write_text(json.dumps(table, ensure_ascii=False, indent=1), encoding="utf-8")
         return
-    cols = ["group_id", "entity_id", "event_type", "first_public_at", "first_known_at", "filings", "gdelt_mentions",
-            "sources", "refs", "codes", "amendment_only"]
+    cols = ["group_id", "entity_id", "event_type", "first_public_at", "first_known_at", "first_visible_at",
+            "time_basis", "filings", "gdelt_mentions", "sources", "origin_ids", "codes", "amendment_only"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
@@ -121,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from", dest="start", default="2015-01-01", metavar="YYYY-MM-DD")
     ap.add_argument("--to", dest="end", default="2024-12-31", metavar="YYYY-MM-DD")
     ap.add_argument("--as-of", metavar="ISO-TIME", help="build the table as a decision at this time could see it")
+    ap.add_argument("--time-basis", choices=s2.BASES, default=s2.LIVE,
+                    help="live: visible when public and received (default); replay: visible when public, for past "
+                         "decisions rebuilt from filings collected later (survivorship: withdrawn filings missing)")
     ap.add_argument("--out", required=True, metavar="PATH.csv|.json")
     args = ap.parse_args(argv)
     if not (args.data_dir or args.edgar_file or args.opendart_file):
@@ -134,12 +141,12 @@ def main(argv: list[str] | None = None) -> int:
     as_of = _dt(args.as_of) if args.as_of else None
     try:
         table, counts = build(Path(args.data_dir).expanduser() if args.data_dir else None, args.edgar_file,
-                              args.opendart_file, aliases, start, end, as_of)
+                              args.opendart_file, aliases, start, end, as_of, args.time_basis)
     except (s2.Stage2Error, filings.FilingError, gdelt.GdeltError, ValueError) as exc:
         print(f"stage2 events failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     write(table, out)
-    print("stage2 events: " + ", ".join(f"{k} {v}" for k, v in counts.items()) + f" -> {out.name}")
+    print(f"stage2 events ({args.time_basis}): " + ", ".join(f"{k} {v}" for k, v in counts.items()) + f" -> {out.name}")
     return 0
 
 

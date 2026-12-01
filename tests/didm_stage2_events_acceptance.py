@@ -62,15 +62,15 @@ class PointInTime(unittest.TestCase):
     def test_not_visible_before_public_or_received(self):
         received = T0 + timedelta(hours=2)
         events, _ = s2.edgar_events([edgar(received=received)])
-        self.assertEqual(s2.as_of(events, T0 - timedelta(seconds=1)), [])
-        self.assertEqual(s2.as_of(events, T0 + timedelta(hours=1)), [])           # public, not yet received
-        self.assertEqual(len(s2.as_of(events, received)), 1)
+        self.assertEqual(s2.live_as_of(events, T0 - timedelta(seconds=1)), [])
+        self.assertEqual(s2.live_as_of(events, T0 + timedelta(hours=1)), [])           # public, not yet received
+        self.assertEqual(len(s2.live_as_of(events, received)), 1)
 
     def test_date_precision_waits_a_day(self):
         day = datetime(2024, 3, 1, tzinfo=timezone.utc)
         d, _ = s2.opendart_events([dart(t=day, received=day)])
-        self.assertEqual(s2.as_of(d, day + timedelta(hours=23)), [])
-        self.assertEqual(len(s2.as_of(d, day + timedelta(days=1))), 1)
+        self.assertEqual(s2.live_as_of(d, day + timedelta(hours=23)), [])
+        self.assertEqual(len(s2.live_as_of(d, day + timedelta(days=1))), 1)
 
     def test_group_as_of_uses_only_visible(self):
         late = edgar(acc="late", t=T0 + timedelta(days=2), received=T0 + timedelta(days=2))
