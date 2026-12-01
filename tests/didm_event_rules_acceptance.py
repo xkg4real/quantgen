@@ -88,5 +88,37 @@ class Rows(unittest.TestCase):
         self.assertIsNone(er.hint_for_row({"source_id": "gdelt-gkg2", "payload": {}}))
 
 
+class Gdelt(unittest.TestCase):
+    """DS-12 type_of v0."""
+
+    def test_document_matches_code(self):
+        self.assertEqual(table("gdelt-firm-themes"), {k: v.value for k, v in er.GDELT_FIRM_THEMES.items()})
+        self.assertEqual(table("gdelt-macro-themes"), {k: v.value for k, v in er.GDELT_MACRO_THEMES.items()})
+        self.assertEqual(table("gdelt-cameo"), {k: v.value for k, v in er.GDELT_CAMEO.items()})
+
+    def test_kind_split(self):
+        themes = ["ECON_INFLATION,40", "ECON_EARNINGSREPORT"]
+        self.assertEqual(er.gkg_type(themes, "firm"), E.EARNINGS)
+        self.assertEqual(er.gkg_type(themes, "macro"), E.INFLATION)
+        self.assertIsNone(er.gkg_type(["ECON_INFLATION"], "firm"))            # macro theme, firm mention: none
+        with self.assertRaises(er.EventRuleError):
+            er.gkg_type(themes, "none")
+
+    def test_priority_and_none(self):
+        self.assertEqual(er.gkg_type(["CORRUPTION", "ECON_MERGERSACQUISITIONS"], "firm"), E.MERGERS_ACQUISITIONS)
+        self.assertEqual(er.gkg_type(["ELECTION", "ECON_INTEREST_RATES"], "macro"), E.MONETARY_POLICY)
+        for themes in ([], None, ["ECON_STOCKMARKET", "TAX_FNCACT_CEO"], [3, None]):
+            with self.subTest(themes=themes):
+                self.assertIsNone(er.gkg_type(themes, "firm"))
+        self.assertEqual(er.gkg_type([" econ_bankruptcy "], "firm"), E.REGULATION_LITIGATION)
+
+    def test_cameo(self):
+        self.assertEqual(er.cameo_type("163", "16"), E.TRADE_TARIFFS)
+        self.assertEqual(er.cameo_type("190", "19"), E.GEOPOLITICS)
+        self.assertIsNone(er.cameo_type("161", "16"))                          # other 16x: none
+        self.assertIsNone(er.cameo_type("042", "04"))
+        self.assertIsNone(er.cameo_type(None, None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -53,3 +53,12 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 - OpenDART 보고서명 규칙 (`EVENT_RULES_V0` 3절 전부 미검증) — 실측 뒤 고침.
 - GDELT 유형 (`type_of`)은 아직 규칙 없음 → 지금은 유형 없는 언급으로만 붙음. 유형 규칙은 DIDM_DEV와 정할 일.
 - 별칭 사전은 아직 없음 (SAMPLE_EXPANSION 8절) → `--aliases`는 손으로 만든 JSON.
+
+## 7. GDELT 연결과 유형 (DS-12, 2026-12-01)
+
+- **별칭 사전:** 새 형식을 만들지 않고 DIDM_DEV의 `core/didm/entities/linker.py` `Alias` 구조를 그대로 씁니다. 파일은 그 필드 이름 그대로의 JSON 목록: `[{"alias": …, "entity_id": …, "target_kind": "firm"|"macro", "valid_from": "YYYY-MM-DD", "valid_to": "YYYY-MM-DD" 또는 null}]` (`stage2_events.aliases_from_records`). 회사 별칭의 `entity_id`는 사건 표와 같은 `cik:…` / `dart:…`여야 합니다 (아니면 거부). **실제 사전은 저장소 밖** (소유자·공개 출처에서 만든 파일); 저장소에는 시험 안의 합성 예시뿐.
+- **연결:** `Linker`를 고치지 않고 그대로 부릅니다 — 제목 (`page_title`)과 GKG 조직 이름 (태그)만, 그 행의 공개일 기준 사전으로. 그래서 Linker 규칙이 그대로 적용됩니다: 유효 기간 밖 별칭 안 씀 (사명 변경), 같은 날 두 대상이 가진 별칭은 어느 쪽에도 안 붙음 (동명이인), 4자 이하·전부 대문자 별칭 (티커)은 대소문자까지 같아야 함, 낱말 경계 (약칭 "Example"은 "Example Holdings"가 아님). 본문·첫 문단은 없음 (GDELT는 주지 않음).
+- **유형:** 언급마다 `event_rules.gkg_type(테마, 대상 종류)` (`EVENT_RULES_V0` 4절). 유형이 없으면 무유형 언급.
+- **시점:** 언급의 `visible_at` = max(파일 시각, 받은 시각) 그대로 (3절). 별칭 유효 기간도 행의 공개일로 판단하므로 나중에 생긴 별칭으로 과거 기사를 잇지 않습니다.
+- 명령: `--aliases <별칭 JSON>`을 주면 `--from`~`--to` 창의 GKG 행을 이 방식으로 잇습니다 (예전 `{{별칭: id}}` 형식은 더 이상 받지 않음).
+- Linker에서 고칠 곳은 발견하지 못했습니다 (DIDM_DEV 몫, 수정 안 함). 참고: GKG 조직 이름은 소문자로 오므로 티커처럼 대소문자가 맞아야 하는 짧은 별칭은 태그에서 거의 안 맞습니다 (정밀도 쪽으로 안전).

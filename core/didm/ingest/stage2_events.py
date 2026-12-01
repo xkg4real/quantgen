@@ -212,3 +212,57 @@ def table_rows(groups: Iterable[Group]) -> list[dict]:
             "amendment_only": bool(g.events) and all(e.amendment for e in g.events),
         })
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# DS-12: GDELT mentions through DIDM_DEV's linker (core/didm/entities/linker.py, used as is) and type_of v0
+# (event_rules.gkg_type). The alias dictionary is DIDM_DEV's ``Alias`` structure; ``aliases_from_records`` only
+# turns its JSON form (one object per Alias with the same field names) into Alias objects.
+
+ALIAS_FIELDS = ("alias", "entity_id", "target_kind", "valid_from", "valid_to")
+FIRM_PREFIXES = ("cik:", "dart:")
+
+
+def aliases_from_records(records: Iterable[Mapping]) -> list:
+    """[{alias, entity_id, target_kind: firm|macro, valid_from: YYYY-MM-DD, valid_to: YYYY-MM-DD|null}] -> Alias.
+    Firm entity ids must be the event table's cik:/dart: ids, so a GDELT mention lands on the filing events."""
+    from datetime import date
+    from core.didm.entities.linker import Alias
+    from core.didm.llm.schema import TargetKind
+    out = []
+    for r in records:
+        if not isinstance(r, Mapping) or set(r) - set(ALIAS_FIELDS) or not {"alias", "entity_id", "target_kind",
+                                                                           "valid_from"} <= set(r):
+            raise Stage2Error(f"an alias record has exactly the fields {', '.join(ALIAS_FIELDS)} (valid_to optional)")
+        try:
+            kind = TargetKind(r["target_kind"])
+            start = date.fromisoformat(r["valid_from"])
+            end = date.fromisoformat(r["valid_to"]) if r.get("valid_to") else None
+        except (ValueError, TypeError):
+            raise Stage2Error("alias record: bad target_kind or date") from None
+        entity = str(r["entity_id"])
+        if kind is TargetKind.FIRM and not entity.startswith(FIRM_PREFIXES):
+            raise Stage2Error("a firm alias must point at a cik: or dart: entity id")
+        out.append(Alias(str(r["alias"]), entity, kind, start, end))
+    return out
+
+
+def link_gdelt(rows: Iterable[Mapping], linker, *, type_of=None) -> list[Mention]:
+    """GKG rows -> mentions of the linked entities (title and organization tags only, as the linker sees them on
+    the row's own day). Type per mention: ``type_of(row, target_kind)``, default event_rules.gkg_type on the row's
+    themes; None = untyped."""
+    type_of = type_of or (lambda row, kind: event_rules.gkg_type(row["payload"].get("themes"), kind))
+    out = []
+    for row in _allowed(rows):
+        if _get(row, "source_id") != gdelt.SOURCE_GKG:
+            raise Stage2Error("only GDELT GKG rows are linked")
+        public = gdelt_files.available_at(row)
+        known = _time(_get(row, "received_at"), "received_at")
+        p = row["payload"]
+        links = linker.link(article_id=str(_get(row, "item_id")), as_of=public.date(), title=p.get("page_title") or "",
+                            tags=p.get("organizations") or ())
+        for link in links:
+            t = type_of(row, link.target_kind.value)
+            out.append(Mention(link.entity_id, None if t is EventType.NONE else t, public, known, max(public, known),
+                               gdelt.SOURCE_GKG, str(_get(row, "item_id"))))
+    return out

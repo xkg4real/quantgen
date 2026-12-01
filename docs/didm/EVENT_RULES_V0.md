@@ -59,7 +59,58 @@
 
 정정 표시 (보고서명 맨 앞, 미검증): <!-- opendart-amend:start -->`[기재정정]`, `[첨부정정]`, `[정정명령부과]`, `[정정제출요구]`<!-- opendart-amend:end -->.
 
-## 4. 확인할 것
+## 4. GDELT 2.0 → 유형 (DS-12, type_of v0, 2026-12-01)
+
+**정밀도 우선:** 아래 표에 있는 GKG 테마나 CAMEO 코드가 있을 때만 유형을 주고, 그 밖은 모두 `none` (무유형 언급 — 묶음을 열지 못하고 열린 묶음에만 붙음, `STAGE2_EVENTS_V0` 4절).
+
+1. GKG 행은 **연결된 대상의 종류**에 따라 다른 표를 씁니다: 회사 (firm) 언급은 회사 유형만, 거시 (macro) 언급은 거시 유형만. 물가 기사에 회사 이름이 나왔다고 그 회사의 물가 사건이 되지 않게.
+2. 맞는 테마가 여럿이면 우선순위 첫째: 회사 = 1절 순서 + `crypto_regulation_hack`; 거시 = `monetary_policy` > `inflation` > `employment` > `growth` > `fiscal` > `trade_tariffs` > `geopolitics` > `election_policy`.
+3. GKG V2 테마의 글자 위치 꼬리 (`ECON_INFLATION,123`)는 떼고 대문자로 비교.
+4. 사건 (events) 파일은 국가 단위라 거시 유형만: 세부 코드 (base, 3자리)를 먼저, 없으면 상위 코드 (root, 2자리).
+5. **테마 이름은 모두 미검증**입니다: GDELT의 테마 목록이 data.gdeltproject.org에 있어 이 환경에서 대조하지 못했습니다. 없는 이름은 그냥 맞지 않으므로 정밀도는 그대로이고 재현율만 줄어듭니다. 대조는 그 호스트 허용 뒤.
+
+회사 언급 테마:
+
+<!-- gdelt-firm-themes:start -->
+| 테마 | 유형 | 상태 |
+|---|---|---|
+| `ECON_EARNINGSREPORT` | earnings | 미검증 |
+| `ECON_MERGERSACQUISITIONS` | mergers_acquisitions | 미검증 |
+| `ECON_BANKRUPTCY` | regulation_litigation | 미검증 |
+| `CORRUPTION` | regulation_litigation | 미검증 |
+| `ECON_SUPPLYCHAIN` | supply_chain | 미검증 |
+| `ECON_CRYPTOCURRENCY` | crypto_regulation_hack | 미검증 |
+<!-- gdelt-firm-themes:end -->
+
+거시 언급 테마:
+
+<!-- gdelt-macro-themes:start -->
+| 테마 | 유형 | 상태 |
+|---|---|---|
+| `ECON_INTEREST_RATES` | monetary_policy | 미검증 |
+| `ECON_CENTRALBANK` | monetary_policy | 미검증 |
+| `ECON_INFLATION` | inflation | 미검증 |
+| `UNEMPLOYMENT` | employment | 미검증 |
+| `ECON_TAXATION` | fiscal | 미검증 |
+| `ECON_TRADE_DISPUTE` | trade_tariffs | 미검증 |
+| `ELECTION` | election_policy | 미검증 |
+| `ARMEDCONFLICT` | geopolitics | 미검증 |
+<!-- gdelt-macro-themes:end -->
+
+CAMEO (사건 파일):
+
+<!-- gdelt-cameo:start -->
+| 코드 | 유형 | 근거 |
+|---|---|---|
+| `163` | trade_tariffs | CAMEO 코드북 (원문 PDF는 data.gdeltproject.org — 이 환경에서 못 엶) |
+| `18` | geopolitics | CAMEO 코드북 (원문 PDF는 data.gdeltproject.org — 이 환경에서 못 엶) |
+| `19` | geopolitics | CAMEO 코드북 (원문 PDF는 data.gdeltproject.org — 이 환경에서 못 엶) |
+| `20` | geopolitics | CAMEO 코드북 (원문 PDF는 data.gdeltproject.org — 이 환경에서 못 엶) |
+<!-- gdelt-cameo:end -->
+
+163 = 금수·보이콧·제재 부과, 18 = 공격, 19 = 전투, 20 = 비재래식 대량 폭력. 그 밖의 CAMEO 코드 (협력·성명·항의 등)는 `none`.
+
+## 5. 확인할 것
 
 - 소유자 PC의 OpenDART 실측 목록 (`--opendart`)에서 보고서명 빈도를 뽑아 3절 표를 고침 (이름은 공시 제목이라 출력해도 됨; 회사명은 출력하지 않음).
 - 8-K 항목 분포는 D13 `--by-entity`와 표본 60종목 실측 (D15 8절 1번)으로.

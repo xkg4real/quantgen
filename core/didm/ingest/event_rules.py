@@ -22,6 +22,7 @@ from typing import Mapping
 
 from core.didm.llm.schema import EventType as E
 
+
 # Highest first. Types a filing cannot carry (macro, geopolitics, crypto) are absent on purpose.
 PRIORITY = (E.EARNINGS, E.MERGERS_ACQUISITIONS, E.MANAGEMENT, E.REGULATION_LITIGATION, E.SUPPLY_CHAIN)
 
@@ -115,4 +116,71 @@ def hint_for_row(row: Mapping) -> EventHint | None:
         return edgar_hint(str(payload.get("form", "")), str(payload.get("items", "")))
     if row.get("source_id") == "opendart":
         return opendart_hint(str(payload.get("report_nm", "")))
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# DS-12: GDELT 2.0 rules (type_of v0). Precision first: a type only from a listed GKG theme or CAMEO code; anything
+# else is none (an untyped mention). Same single-copy rule as above: docs/didm/EVENT_RULES_V0.md section 4 holds the
+# same tables between markers and the test compares them.
+#
+# GKG themes are split by the kind of target the mention is linked to: a firm mention takes firm types only, a
+# macro mention macro types only (an inflation article that names a company is not that company's event).
+# Theme names are unverified (GDELT's master theme list is on data.gdeltproject.org, not reachable here); a
+# name that does not exist simply never matches, which costs recall, not precision.
+# CAMEO codes (events files) follow the CAMEO codebook; events carry countries, not companies, so they map to
+# macro types only.
+
+GDELT_FIRM_THEMES: Mapping[str, E] = {
+    "ECON_EARNINGSREPORT": E.EARNINGS,
+    "ECON_MERGERSACQUISITIONS": E.MERGERS_ACQUISITIONS,
+    "ECON_BANKRUPTCY": E.REGULATION_LITIGATION,
+    "CORRUPTION": E.REGULATION_LITIGATION,
+    "ECON_SUPPLYCHAIN": E.SUPPLY_CHAIN,
+    "ECON_CRYPTOCURRENCY": E.CRYPTO_REGULATION_HACK,
+}
+GDELT_MACRO_THEMES: Mapping[str, E] = {
+    "ECON_INTEREST_RATES": E.MONETARY_POLICY,
+    "ECON_CENTRALBANK": E.MONETARY_POLICY,
+    "ECON_INFLATION": E.INFLATION,
+    "UNEMPLOYMENT": E.EMPLOYMENT,
+    "ECON_TAXATION": E.FISCAL,
+    "ECON_TRADE_DISPUTE": E.TRADE_TARIFFS,
+    "ELECTION": E.ELECTION_POLICY,
+    "ARMEDCONFLICT": E.GEOPOLITICS,
+}
+GDELT_CAMEO: Mapping[str, E] = {     # event_root_code (two digits) or event_base_code (three digits)
+    "163": E.TRADE_TARIFFS,          # impose embargo, boycott or sanctions
+    "18": E.GEOPOLITICS,             # assault
+    "19": E.GEOPOLITICS,             # fight
+    "20": E.GEOPOLITICS,             # use unconventional mass violence
+}
+FIRM_PRIORITY = PRIORITY + (E.CRYPTO_REGULATION_HACK,)
+MACRO_PRIORITY = (E.MONETARY_POLICY, E.INFLATION, E.EMPLOYMENT, E.GROWTH, E.FISCAL, E.TRADE_TARIFFS,
+                  E.GEOPOLITICS, E.ELECTION_POLICY)
+
+
+def _theme_name(theme: str) -> str:
+    # GKG V2 themes may carry a character offset after a comma ("ECON_INFLATION,123")
+    return theme.split(",", 1)[0].strip().upper()
+
+
+def gkg_type(themes, target_kind: str) -> E | None:
+    """GKG themes of one row -> one type for a mention of a ``target_kind`` ("firm" / "macro") target, or None.
+    Several matching types: the first in FIRM_PRIORITY / MACRO_PRIORITY."""
+    if target_kind == "firm":
+        table, order = GDELT_FIRM_THEMES, FIRM_PRIORITY
+    elif target_kind == "macro":
+        table, order = GDELT_MACRO_THEMES, MACRO_PRIORITY
+    else:
+        raise EventRuleError("target_kind must be firm or macro")
+    found = {table[n] for n in (_theme_name(t) for t in themes or () if isinstance(t, str)) if n in table}
+    return next((t for t in order if t in found), None)
+
+
+def cameo_type(base_code: str | None, root_code: str | None) -> E | None:
+    """GDELT events: base code first (more specific), then root code. None when neither is listed."""
+    for code in (base_code, root_code):
+        if isinstance(code, str) and code.strip() in GDELT_CAMEO:
+            return GDELT_CAMEO[code.strip()]
     return None

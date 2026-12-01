@@ -67,7 +67,7 @@ def file_rows(edgar_files: list[str], opendart_files: list[str]) -> dict[str, li
     return out
 
 
-def build(data_dir: Path | None, edgar_files: list[str], opendart_files: list[str], aliases: dict | None,
+def build(data_dir: Path | None, edgar_files: list[str], opendart_files: list[str], aliases: list | None,
           start: datetime, end: datetime, as_of: datetime | None) -> tuple[list[dict], dict]:
     rows = store_rows(data_dir) if data_dir else {s: [] for s in SOURCES}
     extra = file_rows(edgar_files, opendart_files)
@@ -77,8 +77,9 @@ def build(data_dir: Path | None, edgar_files: list[str], opendart_files: list[st
     ev_dart, none_dart = s2.opendart_events(dart)
     mentions = []
     if aliases:
-        selected = gdelt_files.select(rows[gdelt.SOURCE_GKG], start, end, aliases=aliases, require_entity=True)
-        mentions = s2.gdelt_mentions(selected)
+        from core.didm.entities.linker import Linker
+        window = [sel.row for sel in gdelt_files.select(rows[gdelt.SOURCE_GKG], start, end)]
+        mentions = s2.link_gdelt(window, Linker(s2.aliases_from_records(aliases)))
     groups = s2.group(ev_edgar + ev_dart, mentions, when=as_of)
     counts = {"edgar_filings": len(edgar), "edgar_untyped": none_edgar, "opendart_filings": len(dart),
               "opendart_untyped": none_dart, "events": len(ev_edgar) + len(ev_dart), "gdelt_mentions": len(mentions),
@@ -114,7 +115,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-dir", help="the folder given to tools.didm.collect_daily (read only)")
     ap.add_argument("--edgar-file", nargs="+", default=[], metavar="PATH", help="EDGAR submissions JSON you downloaded")
     ap.add_argument("--opendart-file", nargs="+", default=[], metavar="PATH", help="OpenDART list.json pages you downloaded")
-    ap.add_argument("--aliases", metavar="PATH", help="JSON {alias: entity_id} for GDELT GKG rows (entity ids cik:/dart:)")
+    ap.add_argument("--aliases", metavar="PATH",
+                    help="alias dictionary JSON: a list of DIDM_DEV Alias records {alias, entity_id, target_kind, "
+                         "valid_from, valid_to} (firm ids cik:/dart:); kept outside the repository")
     ap.add_argument("--from", dest="start", default="2015-01-01", metavar="YYYY-MM-DD")
     ap.add_argument("--to", dest="end", default="2024-12-31", metavar="YYYY-MM-DD")
     ap.add_argument("--as-of", metavar="ISO-TIME", help="build the table as a decision at this time could see it")

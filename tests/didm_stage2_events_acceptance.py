@@ -187,5 +187,96 @@ class Command(unittest.TestCase):
         self.assertEqual(self.run_cli("--opendart-file", str(bad), "--out", str(self.dir / "x.csv"))[0], 1)
 
 
+def gkg_row(ref, title="", orgs=(), themes=(), t=T0, received=RECV):
+    return {"source_id": gdelt.SOURCE_GKG, "item_id": ref, "published_at": t, "received_at": received,
+            "payload": {"page_title": title, "organizations": list(orgs), "themes": list(themes)}}
+
+
+ALIASES = [
+    {"alias": "Example Holdings", "entity_id": "cik:999", "target_kind": "firm", "valid_from": "2000-01-01",
+     "valid_to": None},
+    {"alias": "EXH", "entity_id": "cik:999", "target_kind": "firm", "valid_from": "2000-01-01"},
+    {"alias": "Twin Corp", "entity_id": "cik:111", "target_kind": "firm", "valid_from": "2000-01-01"},
+    {"alias": "Twin Corp", "entity_id": "cik:222", "target_kind": "firm", "valid_from": "2000-01-01"},
+    {"alias": "Oldname Works", "entity_id": "dart:00000001", "target_kind": "firm", "valid_from": "2000-01-01",
+     "valid_to": "2023-12-31"},
+    {"alias": "Federal Reserve", "entity_id": "macro:us-policy-rate", "target_kind": "macro",
+     "valid_from": "2000-01-01"},
+]
+
+
+class Linking(unittest.TestCase):
+    """DS-12: GDELT mentions through DIDM_DEV's Linker (synthetic dictionary)."""
+
+    def setUp(self):
+        from core.didm.entities.linker import Linker
+        self.linker = Linker(s2.aliases_from_records(ALIASES))
+
+    def link(self, *rows):
+        return s2.link_gdelt(list(rows), self.linker)
+
+    def test_title_and_tags(self):
+        ms = self.link(gkg_row("a", title="Example Holdings beats estimates", themes=["ECON_EARNINGSREPORT"]),
+                       gkg_row("b", orgs=["example holdings"], themes=["ECON_MERGERSACQUISITIONS"]))
+        self.assertEqual([(m.ref, m.entity_id, m.event_type) for m in ms],
+                         [("a", "cik:999", E.EARNINGS), ("b", "cik:999", E.MERGERS_ACQUISITIONS)])
+
+    def test_case_abbreviation_homonym_and_validity(self):
+        self.assertEqual(self.link(gkg_row("c", title="exh shares rise")), [])           # ticker needs exact case
+        self.assertEqual(len(self.link(gkg_row("c2", title="EXH shares rise"))), 1)
+        self.assertEqual(self.link(gkg_row("d", title="Example reports")), [])           # abbreviation: no link
+        self.assertEqual(self.link(gkg_row("e", title="Twin Corp wins order")), [])      # two owners: no link
+        self.assertEqual(len(self.link(gkg_row("f", title="Oldname Works", t=datetime(2023, 12, 31, 12,
+                                                                                         tzinfo=timezone.utc)))), 1)
+        self.assertEqual(self.link(gkg_row("g", title="Oldname Works")), [])            # 2024: alias expired
+
+    def test_type_by_target_kind(self):
+        ms = self.link(gkg_row("h", title="Federal Reserve and Example Holdings",
+                               themes=["ECON_INTEREST_RATES", "ECON_INFLATION"]))
+        got = {m.entity_id: m.event_type for m in ms}
+        self.assertEqual(got, {"cik:999": None, "macro:us-policy-rate": E.MONETARY_POLICY})
+
+    def test_point_in_time_kept(self):
+        late = T0 + timedelta(days=3)
+        ms = self.link(gkg_row("i", title="Example Holdings", themes=["ECON_EARNINGSREPORT"], received=late))
+        self.assertEqual(ms[0].visible_at, late)
+        events, _ = s2.edgar_events([edgar(received=T0)])
+        self.assertEqual([len(g.mentions) for g in s2.group(events, ms, when=T0 + timedelta(days=1))], [0])
+        self.assertEqual([len(g.mentions) for g in s2.group(events, ms, when=late)], [1])
+
+    def test_alias_records_refused(self):
+        bad = [dict(ALIASES[0], entity_id="999"), dict(ALIASES[0], extra=1), {"alias": "X Y"},
+               dict(ALIASES[0], target_kind="person"), dict(ALIASES[0], valid_from="01/01/2000")]
+        for rec in bad:
+            with self.subTest(rec=rec), self.assertRaises(s2.Stage2Error):
+                s2.aliases_from_records([rec])
+
+    def test_excluded_rows_refused(self):
+        with self.assertRaises(s2.Stage2Error):
+            self.link(dict(gkg_row("j", title="Example Holdings"), source_id="massive-news"))
+
+    def test_command_with_alias_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            with PointInTimeStore(d / "didm_store.sqlite") as st:
+                st.append(source_id="sec-edgar", item_id="acc1", kind="filing", published_at=T0, received_at=RECV,
+                          payload={"cik": "999", "form": "8-K", "items": "2.02", "time_precision": "second"})
+                st.append(source_id=gdelt.SOURCE_GKG, item_id="g-1", kind="gdelt_gkg",
+                          published_at=T0 + timedelta(days=1), received_at=RECV,
+                          payload={"page_title": "Example Holdings results", "organizations": [],
+                                   "themes": ["ECON_EARNINGSREPORT"]})
+            a = d / "aliases.json"
+            a.write_text(json.dumps(ALIASES), encoding="utf-8")
+            out = d / "e.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.assertEqual(tool.main(["--data-dir", str(d), "--aliases", str(a), "--out", str(out)]), 0)
+            rows = json.loads(out.read_text(encoding="utf-8"))
+        self.assertIn("gdelt_mentions 1", buf.getvalue())
+        self.assertEqual([(r["entity_id"], r["event_type"], r["filings"], r["gdelt_mentions"]) for r in rows],
+                         [("cik:999", "earnings", 1, 1)])
+        self.assertNotIn("Example Holdings", json.dumps(rows))
+
+
 if __name__ == "__main__":
     unittest.main()
