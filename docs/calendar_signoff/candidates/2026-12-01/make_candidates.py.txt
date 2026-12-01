@@ -1,0 +1,127 @@
+"""DS-16: build the unsigned holidays_NYSE / holidays_KRX candidates from two open-licence packages.
+Run with a venv holding exchange_calendars 4.13.4, pandas_market_calendars 5.7.0, holidays and pyyaml:
+    python make_candidates.py <signed data dir> <output dir>
+Rows outside the signed range are new (signed_off_by ''); the signed rows are copied verbatim."""
+import sys, datetime as dt, json
+from pathlib import Path
+import yaml, pandas as pd, holidays
+import exchange_calendars as xc, pandas_market_calendars as pmc
+from importlib.metadata import version
+
+data, out = Path(sys.argv[1]), Path(sys.argv[2])
+NOW = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+V = {p: version(p) for p in ("exchange_calendars", "pandas_market_calendars", "holidays")}
+
+ADHOC_NYSE = {"1994-04-27": "National Day of Mourning (President Nixon)",
+              "2001-09-11": "September 11 attacks", "2001-09-12": "September 11 attacks",
+              "2001-09-13": "September 11 attacks", "2001-09-14": "September 11 attacks",
+              "2004-06-11": "National Day of Mourning (President Reagan)",
+              "2007-01-02": "National Day of Mourning (President Ford)",
+              "2012-10-29": "Hurricane Sandy", "2012-10-30": "Hurricane Sandy",
+              "2018-12-05": "National Day of Mourning (President George H. W. Bush)"}
+
+
+def nyse(lo, hi):
+    x = xc.get_calendar("XNYS", start=lo, end=hi)
+    p = pmc.get_calendar("NYSE").schedule(start_date=lo, end_date=hi)
+    wd = pd.bdate_range(lo, hi)
+    xs, ps = set(x.sessions), set(p.index)
+    xc_closed = {d.date() for d in wd if d not in xs}
+    pm_closed = {d.date() for d in wd if d not in ps}
+    xe = {d.date(): x.closes[d].tz_convert("America/New_York").strftime("%H:%M") for d in x.early_closes}
+    mc = p["market_close"].dt.tz_convert("America/New_York").dt.strftime("%H:%M")
+    pe = {d.date(): v for d, v in mc.items() if v != "16:00"}
+    names = {d.date(): n for d, n in x.regular_holidays.holidays(lo, hi, return_name=True).items()}
+    rows, disagree = [], []
+    for d in sorted(xc_closed | pm_closed | set(xe) | set(pe)):
+        iso = d.isoformat()
+        if d in xc_closed and d in pm_closed:
+            name = names.get(d) or ADHOC_NYSE.get(iso)
+            if name is None:
+                raise SystemExit(f"no name for {iso}")
+            rows.append(("closed", iso, None, name))
+        elif d in xe and d in pe and xe[d] == pe[d]:
+            rows.append(("early_close", iso, xe[d], "early close"))
+        else:
+            disagree.append({"date": iso, "exchange_calendars": "closed" if d in xc_closed else xe.get(d, "16:00"),
+                             "pandas_market_calendars": "closed" if d in pm_closed else pe.get(d, "16:00")})
+    return rows, disagree
+
+
+def krx(lo, hi):
+    k = xc.get_calendar("XKRX", start=lo, end=hi)
+    wd = [d.date() for d in pd.bdate_range(lo, hi)]
+    ks = {d.date() for d in k.sessions}
+    years = range(int(lo[:4]), int(hi[:4]) + 1)
+    hk = holidays.KR(years=years, language="ko")
+    rule = {d for d in wd if d in hk or (d.month, d.day) == (5, 1)}
+    yearend = {max(d for d in wd if d.year == y and d not in hk) for y in years}
+    rule |= yearend
+    closed = {d for d in wd if d not in ks}
+    rows, disagree = [], []
+    for d in sorted(closed | rule):
+        iso = d.isoformat()
+        if d in closed and d in rule:
+            name = hk.get(d) or ("근로자의 날" if (d.month, d.day) == (5, 1) else "연말 휴장일 (마지막 매매일)")
+            rows.append(("closed", iso, None, name))
+        else:
+            disagree.append({"date": iso, "exchange_calendars": "closed" if d in closed else "open",
+                             "holidays_rule": "closed" if d in rule else "open"})
+    return rows, disagree
+
+
+def row(kind, iso, close, name, src, ev):
+    r = {"effective_from": iso, "effective_to": iso, "source_url": src, "retrieved_at_utc": NOW, "signed_off_by": "",
+         "date": iso, "kind": kind}
+    if close:
+        r["close_local"] = close
+    r["name"], r["evidence"] = name, ev
+    return r
+
+
+def build(file_id, new_lo, new_hi, new_rows, src_of, ev, status, unverified, owner_must):
+    signed = yaml.safe_load((data / f"{file_id}.yaml").read_text(encoding="utf-8"))
+    old = signed["rows"]
+    rows = [row(k, i, c, n, src_of(i), ev) for k, i, c, n in new_rows] + old
+    new = [r["date"] for r in rows[:len(new_rows)]]
+    assert new == sorted(new) and all(d < min(r["date"] for r in old) for d in new)
+    assert len({r["date"] for r in rows}) == len(rows)
+    doc = {"file_id": file_id, "version": "1.1.0-candidate", "status": status,
+           "covers": {"from": new_lo, "to": signed["covers"]["to"]}, "coverage_calendar": signed["coverage_calendar"],
+           "signed_off_by": "", "signed_utc": "", "md5": "", "how_to_sign": signed["how_to_sign"],
+           "unverified": unverified, "owner_must_sign": owner_must, "rows": rows}
+    return doc
+
+
+STATUS = ("CANDIDATE, UNSIGNED - DS-16 (2026-12-01): rows before {first_signed} are new and come from two open-licence "
+          "packages, not from an official page (not reachable from the building environment); rows from {first_signed} "
+          "are the signed v1.0.0 rows copied verbatim. Refused at load until the owner verifies and signs "
+          "(docs/calendar_signoff/candidates/2026-12-01/SIGNING.md)")
+n_rows, n_dis = nyse("1990-01-01", "2024-12-31")
+nyse_doc = build("holidays_NYSE", "1990-01-01", "2024-12-31", n_rows,
+                 lambda i: f"UNVERIFIED (not opened): NYSE Group holiday and early-close notice for {i[:4]} (nyse.com, ir.theice.com)",
+                 f"PKG: exchange_calendars {V['exchange_calendars']} XNYS and pandas_market_calendars "
+                 f"{V['pandas_market_calendars']} NYSE agree; official page not opened",
+                 STATUS.format(first_signed="2025-01-01"),
+                 ["every row before 2025-01-01: official NYSE source not opened (host not reachable); two open-licence "
+                  "packages agree on each row", "dates where the two packages disagree are left out: "
+                  "docs/calendar_signoff/candidates/2026-12-01/SOURCES.md"],
+                 ["each pre-2025 row against the NYSE Group notice of its year (or the NYSE historical closings list)",
+                  "the left-out disagreement dates (SOURCES.md): add them as rows or confirm the regular session"])
+k_rows, k_dis = krx("2015-01-01", "2025-12-31")
+krx_doc = build("holidays_KRX", "2015-01-01", "2025-12-31", k_rows,
+                lambda i: f"UNVERIFIED (not opened): KRX 휴장일 안내 {i[:4]} (krx.co.kr); 관공서의 공휴일에 관한 규정",
+                f"PKG: exchange_calendars {V['exchange_calendars']} XKRX and python-holidays {V['holidays']} KR "
+                "(+ 근로자의 날, 연말 마지막 매매일) agree; official page not opened",
+                STATUS.format(first_signed="2026-01-01"),
+                ["every row before 2026-01-01: official KRX notice not opened (host not reachable); two open-licence "
+                 "sources agree on each row", "temporary holidays designated after 2026-12-01 are not in this file",
+                 "1995-2014 rows are not in this candidate (the 2015-2025 Stage 2 range only)"],
+                ["each 2015-2025 row against the KRX holiday notice of its year (substitute, election and temporary "
+                 "holidays included)"])
+out.mkdir(parents=True, exist_ok=True)
+for doc in (nyse_doc, krx_doc):
+    (out / f"{doc['file_id']}.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120),
+                                                encoding="utf-8")
+json.dump({"versions": V, "built_utc": NOW, "nyse_new_rows": len(n_rows), "nyse_disagree": n_dis,
+           "krx_new_rows": len(k_rows), "krx_disagree": k_dis}, sys.stdout, ensure_ascii=False, indent=1)

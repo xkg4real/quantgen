@@ -1,0 +1,2073 @@
+file_id: holidays_KRX
+version: 1.1.0-candidate
+status: 'CANDIDATE, UNSIGNED - DS-16 (2026-12-01): rows before 2026-01-01 are new and come from two open-licence packages,
+  not from an official page (not reachable from the building environment); rows from 2026-01-01 are the signed v1.0.0 rows
+  copied verbatim. Refused at load until the owner verifies and signs (docs/calendar_signoff/candidates/2026-12-01/SIGNING.md)'
+covers:
+  from: '2015-01-01'
+  to: '2027-12-31'
+coverage_calendar: KRX
+signed_off_by: ''
+signed_utc: ''
+md5: ''
+how_to_sign: verify every row against its official source, fill source_url and signed_off_by on every row, set signed_off_by
+  / signed_utc at file level, set md5 to the content md5 printed by `python -m core.calendars.store`, and add the matching
+  MANIFEST.yaml row with a new test id
+unverified:
+- 'every row before 2026-01-01: official KRX notice not opened (host not reachable); two open-licence sources agree on each
+  row'
+- temporary holidays designated after 2026-12-01 are not in this file
+- 1995-2014 rows are not in this candidate (the 2015-2025 Stage 2 range only)
+owner_must_sign:
+- each 2015-2025 row against the KRX holiday notice of its year (substitute, election and temporary holidays included)
+rows:
+- effective_from: '2015-01-01'
+  effective_to: '2015-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-02-18'
+  effective_to: '2015-02-18'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-02-18'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-02-19'
+  effective_to: '2015-02-19'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-02-19'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-02-20'
+  effective_to: '2015-02-20'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-02-20'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-05-01'
+  effective_to: '2015-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-05-05'
+  effective_to: '2015-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-05-25'
+  effective_to: '2015-05-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-05-25'
+  kind: closed
+  name: 석가탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-08-14'
+  effective_to: '2015-08-14'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-08-14'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-09-28'
+  effective_to: '2015-09-28'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-09-28'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-09-29'
+  effective_to: '2015-09-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-09-29'
+  kind: closed
+  name: 추석 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-10-09'
+  effective_to: '2015-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-12-25'
+  effective_to: '2015-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2015-12-31'
+  effective_to: '2015-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2015 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2015-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-01-01'
+  effective_to: '2016-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-02-08'
+  effective_to: '2016-02-08'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-02-08'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-02-09'
+  effective_to: '2016-02-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-02-09'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-02-10'
+  effective_to: '2016-02-10'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-02-10'
+  kind: closed
+  name: 설날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-03-01'
+  effective_to: '2016-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-04-13'
+  effective_to: '2016-04-13'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-04-13'
+  kind: closed
+  name: 국회의원 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-05-05'
+  effective_to: '2016-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-05-06'
+  effective_to: '2016-05-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-05-06'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-06-06'
+  effective_to: '2016-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-08-15'
+  effective_to: '2016-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-09-14'
+  effective_to: '2016-09-14'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-09-14'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-09-15'
+  effective_to: '2016-09-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-09-15'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-09-16'
+  effective_to: '2016-09-16'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-09-16'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-10-03'
+  effective_to: '2016-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2016-12-30'
+  effective_to: '2016-12-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2016 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2016-12-30'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-01-27'
+  effective_to: '2017-01-27'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-01-27'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-01-30'
+  effective_to: '2017-01-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-01-30'
+  kind: closed
+  name: 설날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-03-01'
+  effective_to: '2017-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-05-01'
+  effective_to: '2017-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-05-03'
+  effective_to: '2017-05-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-05-03'
+  kind: closed
+  name: 부처님오신날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-05-05'
+  effective_to: '2017-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-05-09'
+  effective_to: '2017-05-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-05-09'
+  kind: closed
+  name: 대통령 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-06-06'
+  effective_to: '2017-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-08-15'
+  effective_to: '2017-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-02'
+  effective_to: '2017-10-02'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-02'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-03'
+  effective_to: '2017-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-03'
+  kind: closed
+  name: 개천절; 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-04'
+  effective_to: '2017-10-04'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-04'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-05'
+  effective_to: '2017-10-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-05'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-06'
+  effective_to: '2017-10-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-06'
+  kind: closed
+  name: 추석 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-10-09'
+  effective_to: '2017-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-12-25'
+  effective_to: '2017-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2017-12-29'
+  effective_to: '2017-12-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2017 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2017-12-29'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-01-01'
+  effective_to: '2018-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-02-15'
+  effective_to: '2018-02-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-02-15'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-02-16'
+  effective_to: '2018-02-16'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-02-16'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-03-01'
+  effective_to: '2018-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-05-01'
+  effective_to: '2018-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-05-07'
+  effective_to: '2018-05-07'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-05-07'
+  kind: closed
+  name: 어린이날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-05-22'
+  effective_to: '2018-05-22'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-05-22'
+  kind: closed
+  name: 부처님오신날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-06-06'
+  effective_to: '2018-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-06-13'
+  effective_to: '2018-06-13'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-06-13'
+  kind: closed
+  name: 지방선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-08-15'
+  effective_to: '2018-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-09-24'
+  effective_to: '2018-09-24'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-09-24'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-09-25'
+  effective_to: '2018-09-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-09-25'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-09-26'
+  effective_to: '2018-09-26'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-09-26'
+  kind: closed
+  name: 추석 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-10-03'
+  effective_to: '2018-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-10-09'
+  effective_to: '2018-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-12-25'
+  effective_to: '2018-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2018-12-31'
+  effective_to: '2018-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2018 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2018-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-01-01'
+  effective_to: '2019-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-02-04'
+  effective_to: '2019-02-04'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-02-04'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-02-05'
+  effective_to: '2019-02-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-02-05'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-02-06'
+  effective_to: '2019-02-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-02-06'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-03-01'
+  effective_to: '2019-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-05-01'
+  effective_to: '2019-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-05-06'
+  effective_to: '2019-05-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-05-06'
+  kind: closed
+  name: 어린이날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-06-06'
+  effective_to: '2019-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-08-15'
+  effective_to: '2019-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-09-12'
+  effective_to: '2019-09-12'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-09-12'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-09-13'
+  effective_to: '2019-09-13'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-09-13'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-10-03'
+  effective_to: '2019-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-10-09'
+  effective_to: '2019-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-12-25'
+  effective_to: '2019-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2019-12-31'
+  effective_to: '2019-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2019 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2019-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-01-01'
+  effective_to: '2020-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-01-24'
+  effective_to: '2020-01-24'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-01-24'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-01-27'
+  effective_to: '2020-01-27'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-01-27'
+  kind: closed
+  name: 설날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-04-15'
+  effective_to: '2020-04-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-04-15'
+  kind: closed
+  name: 국회의원 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-04-30'
+  effective_to: '2020-04-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-04-30'
+  kind: closed
+  name: 부처님오신날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-05-01'
+  effective_to: '2020-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-05-05'
+  effective_to: '2020-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-08-17'
+  effective_to: '2020-08-17'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-08-17'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-09-30'
+  effective_to: '2020-09-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-09-30'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-10-01'
+  effective_to: '2020-10-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-10-01'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-10-02'
+  effective_to: '2020-10-02'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-10-02'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-10-09'
+  effective_to: '2020-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-12-25'
+  effective_to: '2020-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2020-12-31'
+  effective_to: '2020-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2020 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2020-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-01-01'
+  effective_to: '2021-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-02-11'
+  effective_to: '2021-02-11'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-02-11'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-02-12'
+  effective_to: '2021-02-12'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-02-12'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-03-01'
+  effective_to: '2021-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-05-05'
+  effective_to: '2021-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-05-19'
+  effective_to: '2021-05-19'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-05-19'
+  kind: closed
+  name: 부처님오신날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-08-16'
+  effective_to: '2021-08-16'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-08-16'
+  kind: closed
+  name: 광복절 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-09-20'
+  effective_to: '2021-09-20'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-09-20'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-09-21'
+  effective_to: '2021-09-21'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-09-21'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-09-22'
+  effective_to: '2021-09-22'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-09-22'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-10-04'
+  effective_to: '2021-10-04'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-10-04'
+  kind: closed
+  name: 개천절 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-10-11'
+  effective_to: '2021-10-11'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-10-11'
+  kind: closed
+  name: 한글날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2021-12-31'
+  effective_to: '2021-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2021 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2021-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-01-31'
+  effective_to: '2022-01-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-01-31'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-02-01'
+  effective_to: '2022-02-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-02-01'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-02-02'
+  effective_to: '2022-02-02'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-02-02'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-03-01'
+  effective_to: '2022-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-03-09'
+  effective_to: '2022-03-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-03-09'
+  kind: closed
+  name: 대통령 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-05-05'
+  effective_to: '2022-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-06-01'
+  effective_to: '2022-06-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-06-01'
+  kind: closed
+  name: 지방선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-06-06'
+  effective_to: '2022-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-08-15'
+  effective_to: '2022-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-09-09'
+  effective_to: '2022-09-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-09-09'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-09-12'
+  effective_to: '2022-09-12'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-09-12'
+  kind: closed
+  name: 추석 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-10-03'
+  effective_to: '2022-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-10-10'
+  effective_to: '2022-10-10'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-10-10'
+  kind: closed
+  name: 한글날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2022-12-30'
+  effective_to: '2022-12-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2022 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2022-12-30'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-01-23'
+  effective_to: '2023-01-23'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-01-23'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-01-24'
+  effective_to: '2023-01-24'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-01-24'
+  kind: closed
+  name: 설날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-03-01'
+  effective_to: '2023-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-05-01'
+  effective_to: '2023-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-05-05'
+  effective_to: '2023-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-05-05'
+  kind: closed
+  name: 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-05-29'
+  effective_to: '2023-05-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-05-29'
+  kind: closed
+  name: 부처님오신날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-06-06'
+  effective_to: '2023-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-08-15'
+  effective_to: '2023-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-09-28'
+  effective_to: '2023-09-28'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-09-28'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-09-29'
+  effective_to: '2023-09-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-09-29'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-10-02'
+  effective_to: '2023-10-02'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-10-02'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-10-03'
+  effective_to: '2023-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-10-09'
+  effective_to: '2023-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-12-25'
+  effective_to: '2023-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2023-12-29'
+  effective_to: '2023-12-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2023 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2023-12-29'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-01-01'
+  effective_to: '2024-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-02-09'
+  effective_to: '2024-02-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-02-09'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-02-12'
+  effective_to: '2024-02-12'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-02-12'
+  kind: closed
+  name: 설날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-03-01'
+  effective_to: '2024-03-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-03-01'
+  kind: closed
+  name: 삼일절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-04-10'
+  effective_to: '2024-04-10'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-04-10'
+  kind: closed
+  name: 국회의원 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-05-01'
+  effective_to: '2024-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-05-06'
+  effective_to: '2024-05-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-05-06'
+  kind: closed
+  name: 어린이날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-05-15'
+  effective_to: '2024-05-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-05-15'
+  kind: closed
+  name: 부처님오신날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-06-06'
+  effective_to: '2024-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-08-15'
+  effective_to: '2024-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-09-16'
+  effective_to: '2024-09-16'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-09-16'
+  kind: closed
+  name: 추석 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-09-17'
+  effective_to: '2024-09-17'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-09-17'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-09-18'
+  effective_to: '2024-09-18'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-09-18'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-10-01'
+  effective_to: '2024-10-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-10-01'
+  kind: closed
+  name: 국군의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-10-03'
+  effective_to: '2024-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-10-09'
+  effective_to: '2024-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-12-25'
+  effective_to: '2024-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2024-12-31'
+  effective_to: '2024-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2024 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2024-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-01-01'
+  effective_to: '2025-01-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-01-01'
+  kind: closed
+  name: 신정연휴
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-01-27'
+  effective_to: '2025-01-27'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-01-27'
+  kind: closed
+  name: 임시공휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-01-28'
+  effective_to: '2025-01-28'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-01-28'
+  kind: closed
+  name: 설날 전날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-01-29'
+  effective_to: '2025-01-29'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-01-29'
+  kind: closed
+  name: 설날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-01-30'
+  effective_to: '2025-01-30'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-01-30'
+  kind: closed
+  name: 설날 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-03-03'
+  effective_to: '2025-03-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-03-03'
+  kind: closed
+  name: 삼일절 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-05-01'
+  effective_to: '2025-05-01'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-05-01'
+  kind: closed
+  name: 근로자의 날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-05-05'
+  effective_to: '2025-05-05'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-05-05'
+  kind: closed
+  name: 부처님오신날; 어린이날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-05-06'
+  effective_to: '2025-05-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-05-06'
+  kind: closed
+  name: 부처님오신날 대체 휴일; 어린이날 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-06-03'
+  effective_to: '2025-06-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-06-03'
+  kind: closed
+  name: 대통령 선거일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-06-06'
+  effective_to: '2025-06-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-06-06'
+  kind: closed
+  name: 현충일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-08-15'
+  effective_to: '2025-08-15'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-08-15'
+  kind: closed
+  name: 광복절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-10-03'
+  effective_to: '2025-10-03'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-10-03'
+  kind: closed
+  name: 개천절
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-10-06'
+  effective_to: '2025-10-06'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-10-06'
+  kind: closed
+  name: 추석
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-10-07'
+  effective_to: '2025-10-07'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-10-07'
+  kind: closed
+  name: 추석 다음날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-10-08'
+  effective_to: '2025-10-08'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-10-08'
+  kind: closed
+  name: 추석 대체 휴일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-10-09'
+  effective_to: '2025-10-09'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-10-09'
+  kind: closed
+  name: 한글날
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-12-25'
+  effective_to: '2025-12-25'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-12-25'
+  kind: closed
+  name: 기독탄신일
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2025-12-31'
+  effective_to: '2025-12-31'
+  source_url: 'UNVERIFIED (not opened): KRX 휴장일 안내 2025 (krx.co.kr); 관공서의 공휴일에 관한 규정'
+  retrieved_at_utc: '2026-12-01T10:48:42Z'
+  signed_off_by: ''
+  date: '2025-12-31'
+  kind: closed
+  name: 연말 휴장일 (마지막 매매일)
+  evidence: 'PKG: exchange_calendars 4.13.4 XKRX and python-holidays 0.109 KR (+ 근로자의 날, 연말 마지막 매매일) agree; official page
+    not opened'
+- effective_from: '2026-01-01'
+  effective_to: '2026-01-01'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-01-01'
+  kind: closed
+  name: 신정 (New Year's Day)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-02-16'
+  effective_to: '2026-02-16'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-02-16'
+  kind: closed
+  name: 설날 연휴 (Seollal)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-02-17'
+  effective_to: '2026-02-17'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-02-17'
+  kind: closed
+  name: 설날 (Seollal)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-02-18'
+  effective_to: '2026-02-18'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-02-18'
+  kind: closed
+  name: 설날 연휴 (Seollal)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-03-02'
+  effective_to: '2026-03-02'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-03-02'
+  kind: closed
+  name: 삼일절 대체공휴일 (Independence Movement Day, substitute)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-05-01'
+  effective_to: '2026-05-01'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-05-01'
+  kind: closed
+  name: 노동절 (Labour Day)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-05-05'
+  effective_to: '2026-05-05'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-05-05'
+  kind: closed
+  name: 어린이날 (Children's Day)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-05-25'
+  effective_to: '2026-05-25'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-05-25'
+  kind: closed
+  name: 부처님오신날 대체공휴일 (Buddha's Birthday, substitute)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-06-03'
+  effective_to: '2026-06-03'
+  source_url: https://www.dailian.co.kr/news/view2/1646567/%ED%95%9C%EA%B5%AD%EA%B1%B0%EB%9E%98%EC%86%8C-%EC%A7%80%EB%B0%A9%EC%84%A0%EA%B1%B0%EC%9D%BC%EC%A0%9C%ED%97%8C%EC%A0%88-%EC%A6%9D%EC%8B%9C-%ED%9C%B4%EC%9E%A5-2026;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-06-03'
+  kind: closed
+  name: 제9회 전국동시지방선거일 (local elections)
+  evidence: 'A: KRX announced the closure on 2026-05-20 (reported); no 069500.KS / 005930.KS bar that day (docs/asset_expansion/cache);
+    absent from exchange_calendars 4.13.2, which the draft copied'
+- effective_from: '2026-07-17'
+  effective_to: '2026-07-17'
+  source_url: https://www.dailian.co.kr/news/view2/1646567/%ED%95%9C%EA%B5%AD%EA%B1%B0%EB%9E%98%EC%86%8C-%EC%A7%80%EB%B0%A9%EC%84%A0%EA%B1%B0%EC%9D%BC%EC%A0%9C%ED%97%8C%EC%A0%88-%EC%A6%9D%EC%8B%9C-%ED%9C%B4%EC%9E%A5-2026;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-07-17'
+  kind: closed
+  name: 제헌절 (Constitution Day)
+  evidence: 'A: KRX announced the closure on 2026-05-20 (reported); no 069500.KS / 005930.KS bar that day (docs/asset_expansion/cache);
+    absent from exchange_calendars 4.13.2, which the draft copied'
+- effective_from: '2026-08-17'
+  effective_to: '2026-08-17'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-08-17'
+  kind: closed
+  name: 광복절 대체공휴일 (Liberation Day, substitute)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-09-24'
+  effective_to: '2026-09-24'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-09-24'
+  kind: closed
+  name: 추석 연휴 (Chuseok)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-09-25'
+  effective_to: '2026-09-25'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-09-25'
+  kind: closed
+  name: 추석 (Chuseok)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-10-05'
+  effective_to: '2026-10-05'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-10-05'
+  kind: closed
+  name: 개천절 대체공휴일 (National Foundation Day, substitute)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-10-09'
+  effective_to: '2026-10-09'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-10-09'
+  kind: closed
+  name: 한글날 (Hangeul Day)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-12-25'
+  effective_to: '2026-12-25'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-12-25'
+  kind: closed
+  name: 기독탄신일 (Christmas Day)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2026-12-31'
+  effective_to: '2026-12-31'
+  source_url: https://astro.kasi.re.kr/kor/life/post/calendarData?year=2026; KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2026-12-31'
+  kind: closed
+  name: 연말 휴장일 (year-end closure)
+  evidence: 'A: 2026 almanac + KRX rule; no 069500.KS / 005930.KS bar that day (cache to 2026-09-23); pandas_market_calendars
+    XKRX and python-holidays KR agree'
+- effective_from: '2027-01-01'
+  effective_to: '2027-01-01'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-01-01'
+  kind: closed
+  name: 신정 (New Year's Day)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-02-08'
+  effective_to: '2027-02-08'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-02-08'
+  kind: closed
+  name: 설날 연휴 (Seollal)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-02-09'
+  effective_to: '2027-02-09'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-02-09'
+  kind: closed
+  name: 설날 대체공휴일 (Seollal, substitute)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-03-01'
+  effective_to: '2027-03-01'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-03-01'
+  kind: closed
+  name: 삼일절 (Independence Movement Day)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-05-03'
+  effective_to: '2027-05-03'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-05-03'
+  kind: closed
+  name: 노동절 대체공휴일 (Labour Day, substitute)
+  evidence: 'B: 2027 월력요항 (관보 2026-06-29): Labour Day and Constitution Day are public holidays from 2026, both fall on Saturday
+    in 2027, so the substitute Monday is a public holiday; python-holidays KR agrees; absent from exchange_calendars 4.13.2;
+    KRX 2027 notice expected Dec 2026'
+- effective_from: '2027-05-05'
+  effective_to: '2027-05-05'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-05-05'
+  kind: closed
+  name: 어린이날 (Children's Day)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-05-13'
+  effective_to: '2027-05-13'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-05-13'
+  kind: closed
+  name: 부처님오신날 (Buddha's Birthday)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-07-19'
+  effective_to: '2027-07-19'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-07-19'
+  kind: closed
+  name: 제헌절 대체공휴일 (Constitution Day, substitute)
+  evidence: 'B: 2027 월력요항 (관보 2026-06-29): Labour Day and Constitution Day are public holidays from 2026, both fall on Saturday
+    in 2027, so the substitute Monday is a public holiday; python-holidays KR agrees; absent from exchange_calendars 4.13.2;
+    KRX 2027 notice expected Dec 2026'
+- effective_from: '2027-08-16'
+  effective_to: '2027-08-16'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-08-16'
+  kind: closed
+  name: 광복절 대체공휴일 (Liberation Day, substitute)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-09-14'
+  effective_to: '2027-09-14'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-09-14'
+  kind: closed
+  name: 추석 연휴 (Chuseok)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-09-15'
+  effective_to: '2027-09-15'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-09-15'
+  kind: closed
+  name: 추석 (Chuseok)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-09-16'
+  effective_to: '2027-09-16'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-09-16'
+  kind: closed
+  name: 추석 연휴 (Chuseok)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-10-04'
+  effective_to: '2027-10-04'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-10-04'
+  kind: closed
+  name: 개천절 대체공휴일 (National Foundation Day, substitute)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-10-11'
+  effective_to: '2027-10-11'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-10-11'
+  kind: closed
+  name: 한글날 대체공휴일 (Hangeul Day, substitute)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-12-27'
+  effective_to: '2027-12-27'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-12-27'
+  kind: closed
+  name: 기독탄신일 대체공휴일 (Christmas Day, substitute)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
+- effective_from: '2027-12-31'
+  effective_to: '2027-12-31'
+  source_url: https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431; https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027;
+    KRX 유가증권시장 업무규정 휴장일 조항(관공서의 공휴일·노동절·연말 휴장일)
+  retrieved_at_utc: '2026-10-28T05:31:09Z'
+  signed_off_by: Geon Koh
+  date: '2027-12-31'
+  kind: closed
+  name: 연말 휴장일 (year-end closure)
+  evidence: 'B: 2027 월력요항 + KRX rule; pandas_market_calendars XKRX and python-holidays KR agree; KRX 2027 notice expected
+    Dec 2026'
