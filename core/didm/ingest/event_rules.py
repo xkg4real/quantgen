@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Mapping
 
 from core.didm.llm.schema import EventType as E
+
 
 # Highest first. Types a filing cannot carry (macro, geopolitics, crypto) are absent on purpose.
 PRIORITY = (E.EARNINGS, E.MERGERS_ACQUISITIONS, E.MANAGEMENT, E.REGULATION_LITIGATION, E.SUPPLY_CHAIN)
@@ -62,6 +64,16 @@ OPENDART_AMENDMENT = ("[기재정정]", "[첨부정정]", "[정정명령부과]"
 
 _ITEM = re.compile(r"^\d\.\d{2}$")
 
+# DS-15: answers to an exchange inquiry about a rumour or report, and the firm's own clarification. They are not
+# events of the type their rumour names (a denied merger rumour is not a merger), so the type table above is not
+# applied; ``inquiry_answer`` reads only the stance the name states. Name forms: secondary sources (EVENT_RULES_V0
+# 3.1); spaces, full-width brackets and brackets around the middle part are tolerated.
+OPENDART_INQUIRY_PREFIXES = ("조회공시요구(풍문또는보도)에대한답변", "풍문또는보도에대한해명")
+OPENDART_INQUIRY_STANCES = {"확정": "confirmed", "부인": "denied", "미확정": "undetermined"}   # else "unknown"
+_BRACKETS = str.maketrans({"（": "(", "）": ")", "［": "[", "］": "]"})
+_LEADING_MARKS = re.compile(r"^(?:\[[^\]]*\])+")
+_REFILE = re.compile(r"재공시(?:기한|예정일|일)?[:：]?(\d{4})[-./년](\d{1,2})[-./월](\d{1,2})일?")
+
 
 class EventRuleError(ValueError):
     pass
@@ -98,12 +110,60 @@ def edgar_hint(form: str, items: str) -> EventHint:
     return EventHint(_ordered({EDGAR_ITEMS[c] for c in matched}), amendment, matched)
 
 
+@dataclass(frozen=True)
+class InquiryAnswer:
+    stance: str                   # confirmed / denied / undetermined / unknown
+    has_gist: bool                # the name carries the rumour's gist after the stance (its words are not kept)
+    refile_by: date | None        # re-filing deadline, only when the name states one
+    amendment: bool
+
+
+def _inquiry_prefix_len(name: str) -> int | None:
+    """Length of the inquiry-answer prefix at the start of ``name`` (brackets optional around the middle)."""
+    for prefix in OPENDART_INQUIRY_PREFIXES:
+        pattern = "".join(re.escape(c) + ("?" if c in "()" else "") for c in prefix)
+        m = re.match(pattern, name)
+        if m:
+            return m.end()
+    return None
+
+
+def inquiry_answer(report_nm: str) -> InquiryAnswer | None:
+    """An OpenDART report name -> InquiryAnswer when it is an inquiry answer or a rumour clarification, else None.
+    The stance is read only from (확정) / (부인) / (미확정) right after the prefix; any other form is "unknown"."""
+    if not isinstance(report_nm, str):
+        raise EventRuleError("report_nm must be a string")
+    name = re.sub(r"\s+", "", report_nm).translate(_BRACKETS)
+    amendment = any(name.startswith(m) for m in OPENDART_AMENDMENT)
+    name = _LEADING_MARKS.sub("", name)
+    end = _inquiry_prefix_len(name)
+    if end is None:
+        return None
+    rest = name[end:]
+    m = re.match(r"\((확정|부인|미확정)\)", rest)
+    stance = OPENDART_INQUIRY_STANCES[m.group(1)] if m else "unknown"
+    rest = rest[m.end():] if m else rest
+    refile = None
+    r = _REFILE.search(rest)
+    if r:
+        try:
+            refile = date(int(r.group(1)), int(r.group(2)), int(r.group(3)))
+        except ValueError:
+            raise EventRuleError("bad re-filing date in report_nm") from None
+        rest = rest[:r.start()] + rest[r.end():]
+    has_gist = bool(re.sub(r"[()\[\]:：,.\-]", "", rest))
+    return InquiryAnswer(stance, has_gist, refile, amendment)
+
+
 def opendart_hint(report_nm: str) -> EventHint:
-    """OpenDART ``report_nm`` -> hint (spaces ignored; correction marker -> amendment)."""
+    """OpenDART ``report_nm`` -> hint (spaces ignored; correction marker -> amendment). Inquiry answers and rumour
+    clarifications (``inquiry_answer``) are none whatever their gist says."""
     if not isinstance(report_nm, str):
         raise EventRuleError("report_nm must be a string")
     name = re.sub(r"\s+", "", report_nm)
     amendment = any(name.startswith(m) for m in OPENDART_AMENDMENT)
+    if inquiry_answer(report_nm) is not None:
+        return EventHint((E.NONE,), amendment, ())
     matched = tuple(part for part in OPENDART_NAMES if part in name)
     return EventHint(_ordered({OPENDART_NAMES[p] for p in matched}), amendment, matched)
 
@@ -115,4 +175,71 @@ def hint_for_row(row: Mapping) -> EventHint | None:
         return edgar_hint(str(payload.get("form", "")), str(payload.get("items", "")))
     if row.get("source_id") == "opendart":
         return opendart_hint(str(payload.get("report_nm", "")))
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# DS-12: GDELT 2.0 rules (type_of v0). Precision first: a type only from a listed GKG theme or CAMEO code; anything
+# else is none (an untyped mention). Same single-copy rule as above: docs/didm/EVENT_RULES_V0.md section 4 holds the
+# same tables between markers and the test compares them.
+#
+# GKG themes are split by the kind of target the mention is linked to: a firm mention takes firm types only, a
+# macro mention macro types only (an inflation article that names a company is not that company's event).
+# Theme names are unverified (GDELT's master theme list is on data.gdeltproject.org, not reachable here); a
+# name that does not exist simply never matches, which costs recall, not precision.
+# CAMEO codes (events files) follow the CAMEO codebook; events carry countries, not companies, so they map to
+# macro types only.
+
+GDELT_FIRM_THEMES: Mapping[str, E] = {
+    "ECON_EARNINGSREPORT": E.EARNINGS,
+    "ECON_MERGERSACQUISITIONS": E.MERGERS_ACQUISITIONS,
+    "ECON_BANKRUPTCY": E.REGULATION_LITIGATION,
+    "CORRUPTION": E.REGULATION_LITIGATION,
+    "ECON_SUPPLYCHAIN": E.SUPPLY_CHAIN,
+    "ECON_CRYPTOCURRENCY": E.CRYPTO_REGULATION_HACK,
+}
+GDELT_MACRO_THEMES: Mapping[str, E] = {
+    "ECON_INTEREST_RATES": E.MONETARY_POLICY,
+    "ECON_CENTRALBANK": E.MONETARY_POLICY,
+    "ECON_INFLATION": E.INFLATION,
+    "UNEMPLOYMENT": E.EMPLOYMENT,
+    "ECON_TAXATION": E.FISCAL,
+    "ECON_TRADE_DISPUTE": E.TRADE_TARIFFS,
+    "ELECTION": E.ELECTION_POLICY,
+    "ARMEDCONFLICT": E.GEOPOLITICS,
+}
+GDELT_CAMEO: Mapping[str, E] = {     # event_root_code (two digits) or event_base_code (three digits)
+    "163": E.TRADE_TARIFFS,          # impose embargo, boycott or sanctions
+    "18": E.GEOPOLITICS,             # assault
+    "19": E.GEOPOLITICS,             # fight
+    "20": E.GEOPOLITICS,             # use unconventional mass violence
+}
+FIRM_PRIORITY = PRIORITY + (E.CRYPTO_REGULATION_HACK,)
+MACRO_PRIORITY = (E.MONETARY_POLICY, E.INFLATION, E.EMPLOYMENT, E.GROWTH, E.FISCAL, E.TRADE_TARIFFS,
+                  E.GEOPOLITICS, E.ELECTION_POLICY)
+
+
+def _theme_name(theme: str) -> str:
+    # GKG V2 themes may carry a character offset after a comma ("ECON_INFLATION,123")
+    return theme.split(",", 1)[0].strip().upper()
+
+
+def gkg_type(themes, target_kind: str) -> E | None:
+    """GKG themes of one row -> one type for a mention of a ``target_kind`` ("firm" / "macro") target, or None.
+    Several matching types: the first in FIRM_PRIORITY / MACRO_PRIORITY."""
+    if target_kind == "firm":
+        table, order = GDELT_FIRM_THEMES, FIRM_PRIORITY
+    elif target_kind == "macro":
+        table, order = GDELT_MACRO_THEMES, MACRO_PRIORITY
+    else:
+        raise EventRuleError("target_kind must be firm or macro")
+    found = {table[n] for n in (_theme_name(t) for t in themes or () if isinstance(t, str)) if n in table}
+    return next((t for t in order if t in found), None)
+
+
+def cameo_type(base_code: str | None, root_code: str | None) -> E | None:
+    """GDELT events: base code first (more specific), then root code. None when neither is listed."""
+    for code in (base_code, root_code):
+        if isinstance(code, str) and code.strip() in GDELT_CAMEO:
+            return GDELT_CAMEO[code.strip()]
     return None

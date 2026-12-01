@@ -250,6 +250,68 @@ def collect_gdelt_files(store: PointInTimeStore, paths: list[str]) -> dict:
     return {"rows": total, "added": added}
 
 
+def _append_changed(store: PointInTimeStore, rows: list[dict]) -> int:
+    """Append only rows whose payload differs from the item's latest stored version (alias material is re-read
+    often; an unchanged name is not a new fact)."""
+    from core.didm.store import canonical_json
+    added = 0
+    for row in rows:
+        history = store.history(row["source_id"], row["item_id"])
+        if history and canonical_json(history[-1].payload) == canonical_json(row["payload"]):
+            continue
+        added += bool(store.append(**row))
+    return added
+
+
+def collect_edgar_names(store: PointInTimeStore, ciks: list[str], fetch=None) -> dict:
+    """DS-13: names, former names and tickers from the submissions JSON (same host and User-Agent as --edgar)."""
+    from core.didm.ingest import aliases_source as al
+    if fetch is None:
+        from data.didm import edgar
+        fetch = edgar.fetch_submissions
+    total = added = 0
+    for cik in ciks:
+        rows = al.edgar_name_rows(fetch(int(cik)), _now())
+        n = _append_changed(store, rows)
+        total, added = total + len(rows), added + n
+        print(f"EDGAR names CIK {int(cik)}: alias rows {len(rows)}, new {n}")
+    return {"rows": total, "added": added}
+
+
+def _file_time(path: Path, day: str | None) -> tuple[datetime, date]:
+    received = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    return received, (date.fromisoformat(day) if day else received.date())
+
+
+def collect_sec_ticker_file(store: PointInTimeStore, path: str, day: str | None) -> dict:
+    """DS-13: company_tickers.json the owner downloaded; observed on --sec-ticker-date or the file's date."""
+    from core.didm.ingest import aliases_source as al
+    f = Path(path)
+    received, observed = _file_time(f, day)
+    rows = al.sec_ticker_rows(al.load_json_bytes(f.read_bytes()), received, observed)
+    n = _append_changed(store, rows)
+    print(f"SEC tickers file {f.name} ({observed}): alias rows {len(rows)}, new {n}")
+    return {"rows": len(rows), "added": n}
+
+
+def collect_opendart_corpcodes(store: PointInTimeStore, path: str | None, fetch=None) -> dict:
+    """DS-13: corpCode.xml from a file the owner downloaded (zip or xml) or, without a path, fetched with the
+    existing OPENDART_API_KEY."""
+    from core.didm.ingest import aliases_source as al
+    if path:
+        f = Path(path)
+        data, received, label = f.read_bytes(), _file_time(f, None)[0], f.name
+    else:
+        if fetch is None:
+            from data.didm import opendart
+            fetch = opendart.fetch_corpcode_archive
+        data, received, label = fetch(), _now(), "download"
+    rows = al.opendart_corpcode_rows(data, received)
+    n = _append_changed(store, rows)
+    print(f"OpenDART corpCode ({label}): alias rows {len(rows)}, new {n}")
+    return {"rows": len(rows), "added": n}
+
+
 def _run(label: str, fn) -> None:
     try:
         fn()
@@ -545,6 +607,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--finbert", action="store_true")
     ap.add_argument("--alfred", nargs="*", default=[])
     ap.add_argument("--alfred-file", action="append", default=[], metavar="SERIES=PATH")
+    ap.add_argument("--edgar-names", nargs="+", default=[], metavar="CIK",
+                    help="DS-13: alias material (name, former names, tickers) from the submissions JSON")
+    ap.add_argument("--sec-ticker-file", metavar="PATH", help="DS-13: company_tickers.json you downloaded")
+    ap.add_argument("--sec-ticker-date", metavar="YYYY-MM-DD", help="day the ticker file was taken (default: file date)")
+    ap.add_argument("--opendart-corpcodes", nargs="?", const="", default=None, metavar="PATH",
+                    help="DS-13: corpCode.xml (zip/xml file you downloaded, or no PATH to fetch with the existing key)")
     ap.add_argument("--gdelt-file", nargs="+", default=[], metavar="PATH",
                     help="DS-10: GDELT 2.0 files you downloaded (YYYYMMDDHHMMSS.export.CSV[.zip] / .gkg.csv[.zip])")
     ap.add_argument("--fedwatch-file", action="append", default=[], metavar="PATH",
@@ -622,6 +690,12 @@ def main(argv: list[str] | None = None) -> int:
             _run("ALFRED", lambda: collect_alfred_api(store(), args.alfred))
         for spec in args.alfred_file:
             collect_alfred_file(store(), spec)
+        if args.edgar_names:
+            _run("EDGAR names", lambda: collect_edgar_names(store(), args.edgar_names))
+        if args.sec_ticker_file:
+            _run("SEC tickers file", lambda: collect_sec_ticker_file(store(), args.sec_ticker_file, args.sec_ticker_date))
+        if args.opendart_corpcodes is not None:
+            _run("OpenDART corpCode", lambda: collect_opendart_corpcodes(store(), args.opendart_corpcodes or None))
         if args.gdelt_file:
             _run("GDELT file", lambda: collect_gdelt_files(store(), args.gdelt_file))
         for path in args.fedwatch_file:
