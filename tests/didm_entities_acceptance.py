@@ -4,6 +4,7 @@ these tests fix the behaviour; linking precision and recall on real articles are
 from __future__ import annotations
 
 import ast
+import random
 import subprocess
 import sys
 import unittest
@@ -195,6 +196,98 @@ def ids(found):
     return [link.entity_id for link in found]
 
 
+def _synthetic_feed(seed: int, origins: int, days: int):
+    """Made-up headlines: each origin is re-posted a few times with some words changed, so pair
+    similarities spread from far below to far above the threshold, many of them close to it."""
+    rng = random.Random(seed)
+    vocab = ["w%03d" % k for k in range(400)]
+    items, n = [], 0
+    for _ in range(origins):
+        words = [rng.choice(vocab) for _ in range(rng.randint(12, 18))]
+        when = T0 + timedelta(minutes=rng.randint(0, days * 24 * 60))
+        for copy in range(rng.randint(1, 5)):
+            text = list(words)
+            for _ in range(rng.choice([0, 0, 1, 1, 2, 3]) if copy else 0):      # 0 to 3 changed words
+                text[rng.randrange(len(text))] = rng.choice(vocab)
+            items.append(cluster.Item(f"a{n:05d}", when + timedelta(minutes=rng.randint(0, 9 * 24 * 60) * (copy > 0)),
+                                      " ".join(text)))
+            n += 1
+    return items
+
+
+class CandidateSearch(unittest.TestCase):
+    """DIDM-7/a: MinHash banding only narrows who is compared; the clusters must be the same."""
+
+    def test_numpy_signatures_equal_the_plain_python_minhash(self):
+        sets = [sim.shingles(t) for t in (WIRE, REPOST, OTHER, "가상전자 3분기 영업이익 10조원 돌파", "abc", "")]
+        got = cluster.signatures(sets)
+        self.assertIsNone(got[-1])                                              # nothing to hash
+        for sh, sig in zip(sets[:-1], got[:-1]):
+            self.assertEqual(tuple(int(v) for v in sig), tuple(sim.minhash(sh)))
+
+    def test_same_clusters_as_the_full_comparison_on_a_synthetic_feed(self):
+        items = _synthetic_feed(seed=7, origins=260, days=30)
+        full = cluster.assign(items)
+        self.assertEqual(cluster.assign(items, candidates="lsh"), full)
+        sizes = [a.rank_in_cluster for a in full]
+        self.assertGreater(max(sizes), 2)                                       # the feed does have re-posts
+        self.assertGreater(sum(a.rank_in_cluster == 1 for a in full), 260)      # and edits that fell below 0.80
+        near = [a for a in full if 0.80 <= a.similarity_to_origin < 0.90]
+        self.assertGreater(len(near), 20)                                       # joins close to the threshold
+
+    def test_same_clusters_for_pairs_close_to_the_threshold(self):
+        rng = random.Random(11)
+        vocab = ["v%03d" % k for k in range(300)]
+        items, n, close = [], 0, 0
+        for pair in range(400):
+            words = [rng.choice(vocab) for _ in range(16)]
+            other = list(words)
+            for _ in range(rng.choice([1, 1, 2])):
+                other[rng.randrange(16)] = rng.choice(vocab)
+            when = T0 + timedelta(hours=pair)
+            a, b = " ".join(words), " ".join(other)
+            close += 0.74 <= sim.text_similarity(a, b) <= 0.86
+            items += [cluster.Item(f"p{n:04d}", when, a), cluster.Item(f"p{n + 1:04d}", when + timedelta(minutes=5), b)]
+            n += 2
+        self.assertGreater(close, 100)                                          # the case is about the edge
+        full = cluster.assign(items)
+        self.assertEqual(cluster.assign(items, candidates="lsh"), full)
+        joined = sum(a.rank_in_cluster == 2 for a in full)
+        self.assertTrue(50 < joined < 350, joined)                              # both sides of 0.80 occur
+
+    def test_lookback_and_threshold_are_kept_by_the_candidate_search(self):
+        items = [cluster.Item("a", T0, WIRE), cluster.Item("b", T0 + timedelta(days=7), REPOST),
+                 cluster.Item("c", T0 + timedelta(days=14, seconds=1), WIRE),
+                 cluster.Item("d", T0 + timedelta(days=15), REPOST), cluster.Item("e", T0 + timedelta(days=15), "")]
+        for kwargs in ({}, {"lookback": timedelta(days=30)}, {"threshold": 0.99}, {"lookback": timedelta(hours=1)}):
+            self.assertEqual(cluster.assign(items, candidates="lsh", **kwargs), cluster.assign(items, **kwargs), kwargs)
+        got = {a.article_id: a.origin_article_id for a in cluster.assign(items, candidates="lsh")}
+        self.assertEqual(got, {"a": "a", "b": "a", "c": "c", "d": "c", "e": "e"})  # c is 14 days after a, 7 after b
+        later = cluster.assign(items + [cluster.Item("z", T0 + timedelta(days=16), WIRE)], candidates="lsh")
+        self.assertEqual(later[:5], cluster.assign(items, candidates="lsh"))    # later articles change nothing
+
+    def test_the_default_is_the_full_comparison_and_bad_options_are_refused(self):
+        calls = []
+        original = cluster._assign_lsh
+        cluster._assign_lsh = lambda *a, **k: calls.append(1) or original(*a, **k)
+        try:
+            cluster.assign([cluster.Item("a", T0, WIRE)])
+            self.assertEqual(calls, [])
+            cluster.assign([cluster.Item("a", T0, WIRE)], candidates="lsh")
+            self.assertEqual(calls, [1])
+        finally:
+            cluster._assign_lsh = original
+        with self.assertRaises(cluster.ClusterError):
+            cluster.assign([], candidates="fast")
+        with self.assertRaises(cluster.ClusterError):
+            cluster.assign([], candidates="lsh", exact=False)
+        with self.assertRaises(cluster.ClusterError):
+            cluster.assign([cluster.Item("a", T0, WIRE), cluster.Item("a", T0, WIRE)], candidates="lsh")
+        with self.assertRaises(cluster.ClusterError):
+            cluster.assign([cluster.Item("a", datetime(2026, 11, 2), WIRE)], candidates="lsh")
+        self.assertEqual((cluster.LSH_BANDS * cluster.LSH_ROWS, cluster.LSH_BANDS), (sim.SIGNATURE_SIZE, 32))
+
+
 class EntityLinking(unittest.TestCase):
     def test_mention_position_gives_the_registered_value(self):
         self.assertEqual(linker.MENTION_SCORE, {"title": 100, "lead": 80, "body": 40, "tag": 20})
@@ -286,7 +379,7 @@ class Boundaries(unittest.TestCase):
     ALLOWED = {
         "core/didm/entities/similarity.py": ("__future__", "hashlib", "unicodedata", "typing"),
         "core/didm/entities/cluster.py": ("__future__", "hashlib", "dataclasses", "datetime", "typing",
-                                          "core.didm.entities"),
+                                          "numpy", "core.didm.entities"),
         "core/didm/entities/linker.py": ("__future__", "re", "unicodedata", "dataclasses", "datetime", "typing",
                                          "core.didm.llm.schema"),
     }
