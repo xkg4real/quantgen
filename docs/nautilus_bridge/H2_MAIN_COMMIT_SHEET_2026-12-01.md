@@ -58,21 +58,21 @@
 
 ## 2. 전제 재확인 (11-05 초안 → 2026-12-01)
 
-- 상태: **그대로**(오늘도 맞음), **바뀜**(새 사실을 적음), **미검증**(Claude가 확인할 수 없음, 소유자 화면의 점검이 가림).
+- 상태: **그대로**(오늘도 맞음), **바뀜**(새 사실을 적음), **미검증**(Claude가 확인할 수 없음, 소유자 화면의 점검이나 25절의 확인 필요 항목이 가림). 전제마다 이 셋 가운데 하나만 칸 맨 앞에 적습니다. 전제의 한 부분만 확인하지 못했으면 칸 안에 그 부분을 **미검증**으로 따로 적습니다.
 - 근거의 `파일:줄`은 main `4054db4`입니다. "11-04와 같음"은 초안 브랜치의 기준 main `bb35b3b`와 파일 sha256이 같다는 뜻입니다.
 
 ### 2.1 결정과 일정
 
 | # | 초안의 전제 | 오늘 | 근거 |
 |---|---|---|---|
-| P-01 | main 병합 동결은 풀렸고 "CI 통과 시 Claude 병합"이 다시 적용됨 | **그대로.** 그 뒤 새 동결 기록은 없습니다 | `OWNER_RULINGS_LOG.md:689-731`, `:553`. 1400행 뒤에서 "병합 동결", "병합하지 않"을 찾아 없음 |
+| P-01 | main 병합 동결은 풀렸고 "CI 통과 시 Claude 병합"이 다시 적용됨 | **그대로.** 그 뒤에 동결이 한 번 더 있었습니다: Step 10 마감 때 "Claude가 알린 때부터 F21이 끝날 때까지 main에 다른 PR을 병합하지 않습니다"(OS 확장 계획 초안은 이 기간을 "P3 ~ F21 main 병합 동결"로 그림). 이 기간은 2026-11-19 F21(main `6e077dc` push)로 끝났습니다. 그 뒤로 지금 걸린 동결 기록은 찾지 못했습니다 | `OWNER_RULINGS_LOG.md:689-731`, `:553`. 뒤의 동결: `docs/product/PILOT_OWNER_RUN_2026-11-11.md:686`, `docs/platform/PLATFORM_EXPANSION_2026-11-17.md:47`, 끝: `OWNER_RULINGS_LOG.md:1870, 1877`. 찾은 범위: `OWNER_RULINGS_LOG.md` 1400행 뒤에서 "동결", "병합하지 않"(없음), `docs/` 전체에서 "병합 동결", "main 동결", "merge freeze"(위의 두 동결과 그 해제 기록만 나옴), `REMAINING_WORK_2026-11-24.md`에서 "동결", "freeze"(동결 하네스 이야기뿐) |
 | P-02 | H-D3·H-D5·H-D6·H-D7·H-D9·H-D11·H-D13 원문 | **그대로.** 출처 표기만 바뀜(초안 `b099ae1` → main `:771-837`) | `OWNER_RULINGS_LOG.md:780-788` |
-| P-03 | H-D5 뒷부분: 이 PR이 병합된 뒤에도 Step 10 병합까지 main을 연구 브랜치에 합치지 않음. 병합 뒤 연구 브랜치 세션에 알림 | **바뀜.** Step 10 병합이 2026-11-19 01:20:38 KST main `6e077dc`("Merge branch 'claude/amazing-gauss-tdiguu'", 부모 `8e026ab`, `13f4dea`, `--no-ff --no-edit`)로 끝났습니다. 묶던 기간이 지났으므로 초안 19·20절의 연구 브랜치 알림과 PR 본문의 H-D5 줄을 뺐습니다 | `OWNER_RULINGS_LOG.md:1876-1877` |
+| P-03 | H-D5 뒷부분: 이 PR이 병합된 뒤에도 Step 10 병합까지 main을 연구 브랜치에 합치지 않음. 병합 뒤 연구 브랜치 세션에 알림 | **바뀜.** Step 10 병합이 2026-11-19 01:20:38 KST main `6e077dc`("Merge branch 'claude/amazing-gauss-tdiguu'", 부모 `8e026ab`, `13f4dea`, `--no-ff --no-edit`)로 끝났습니다. 묶던 기간이 지났으므로 초안 19절 알림 글의 H-D5 줄과 20절의 연구 브랜치 세션 알림은 뺐습니다(21, 22절). PR 본문의 H-D5 줄은 빼지 않고, 그 기간이 11-19에 끝났다는 문장으로 바꿨습니다(18.2 "병합") | `OWNER_RULINGS_LOG.md:1876-1877` |
 | P-04 | 메인 클론 `C:\Users\<사용자>\OneDrive\Desktop\QUANTGEN`은 연구 브랜치(`8a8c247` 이후)에 있음 | **바뀜.** 2026-11-19 F16에서 `git switch main`, F22까지 끝났다는 소유자 보고가 있습니다. 지금 어느 브랜치인지는 **미검증**. 이 표는 그 폴더를 쓰지 않으므로 확인하지 않아도 됩니다 | `docs/product/PILOT_OWNER_RUN_2026-11-11.md:849-912`, `OWNER_RULINGS_LOG.md:1870` |
 | P-05 | 공개 저장소라 push가 곧 공개(H-D7) | **그대로.** 소유자가 GH-1에서 공개 유지를 골랐고(2026-11-19), 11-24 기록도 "공개 상태"라고 적습니다 | `OWNER_RULINGS_LOG.md:2011-2013, 2032`, `:2177` |
-| P-06 | ⑧-4(분리 스펙 Phase 2)가 이 커밋을 기다림 | **그대로(문서).** ⑧-4의 선행 조건은 ⑧-1이고, 분리 스펙은 두 프로필의 유효한 판독과 "archived evidence"를 요구합니다. 원장에서 ⑧-4의 상태는 **미검증** | `REMAINING_WORK_2026-10-27.md:136`, 분리 스펙 `:369-373` |
+| P-06 | ⑧-4(분리 스펙 Phase 2)가 이 커밋을 기다림 | **그대로.** 문서 기준입니다: ⑧-4의 선행 조건은 ⑧-1이고, 분리 스펙은 두 프로필의 유효한 판독과 "archived evidence"를 요구합니다. 최신 로드맵 `REMAINING_WORK_2026-11-24.md`는 새 ID만 적어 ⑧-4 행이 없습니다. 원장에서 ⑧-4의 상태는 **미검증** | `REMAINING_WORK_2026-10-27.md:136`, 분리 스펙 `:369-373` |
 | P-07 | 판독 사실(두 프로필 final, 10세션, 스냅샷 이름, 판정 줄은 `verdict.json`에서 다시 만듦) | **그대로.** 원장 ⑧-1/b와 같습니다. yfinance 1.4.1과 시작·끝 시각은 초안에서 옮겼고 원장 문구와 대조하지 않았습니다(**미검증**) | 원장 ⑧-1/b(main 세션 전달), 초안 머리말 |
-| P-08 | 원장 ⑧-1/b: "main 커밋은 소유자 결정 H-D5를 기다림" | **확인 필요.** H-D5는 2026-11-04에 (가)로 답이 있고, 동결도 같은 날 풀렸습니다. 이 표는 남은 소유자 결정이 없다고 읽습니다 | `[확인 필요 #13]` |
+| P-08 | 원장 ⑧-1/b: "main 커밋은 소유자 결정 H-D5를 기다림" | **미검증.** 원장 문구가 무엇을 기다린다는 뜻인지 Claude는 확인할 수 없습니다. 확인한 사실: H-D5는 2026-11-04에 (가)로 답이 있고, 동결도 같은 날 풀렸고, H-D5가 묶던 기간도 11-19에 끝났습니다(P-03). 이 표는 남은 소유자 결정이 없다고 읽습니다 | `OWNER_RULINGS_LOG.md:689-731, 780-788`, `[확인 필요 #13]` |
 
 ### 2.2 코드, 형식, git
 
@@ -81,11 +81,11 @@
 | P-09 | `MANIFEST.json` 형식: 스냅샷 이름이 키인 객체, `json.dumps(indent=1, default=str)`, 끝 줄바꿈 없음, `Path.write_text`(Windows에서 CRLF), 새 행은 맨 끝, 완전한 pull만 저장 | **그대로.** `paper_live/engine.py`가 태그·11-04·오늘 모두 sha256 `642fc67b10399887…`로 같습니다 | `paper_live/engine.py:132-153`(쓰기 `:149`), `:181-185` |
 | P-10 | `verdict.json`의 `frozen_file`은 판독 때의 절대 경로, 판정 줄 형식은 `verdict.py`의 print | **그대로.** `paper_live/verdict.py` sha256 `769ab357be740a9e…`(태그와 같음) | `paper_live/verdict.py:172, 174, 179-181` |
 | P-11 | 완전한 pull의 종목: base 27개, krx 21개. 스크립트의 `PROFILES` 목록 | **그대로.** main의 `paper_live/config.py`(태그와 sha256 같음)로 두 프로필의 `UNIVERSE`+`INVERSE_ETFS`를 계산했고 스크립트 목록과 글자까지 같습니다 | `paper_live/config.py:44, 73, 228-258`, `paper_live/engine.py:49-50` |
-| P-12 | `.gitattributes`가 `# Byte-exact: ...`와 `* -text` 두 줄 | **그대로**(11-04와 같음) | `.gitattributes:1-2` |
-| P-13 | 태그 `studies-of-record-2026-10-23` = 태그 객체 `6e7c1f7…`, 커밋 `eacd57d…` | **그대로**(Claude 클론에서 `git rev-parse`) | `tests/frozen_guard.py:31-32` |
-| P-14 | 태그 커밋이 main의 조상 | **그대로(문서).** README가 `eacd57d`를 main의 baseline이라고 적습니다. Claude의 클론은 얕은 클론이라 git으로는 확인하지 못했습니다. 8.2의 점검이 소유자 화면에서 확인합니다 | `README.md:79-82`, `OWNER_GUIDE_1-3_1-5_2026-10-27.md:34` |
-| P-15 | `tests/frozen_guard.py:55-63`의 대기 목록이 작업 트리의 `out*/verdict.json` H2 상태를 봄. 병합 뒤 H2 두 줄이 빠지고 GROKTEAM look 때문에 조항 (d)는 남음 | **그대로**(파일이 11-04와 같음) | `tests/frozen_guard.py:55-63, 85-91` |
-| P-16 | 신원 비교에 쓰는 소유자 커밋 `563db54`(7A.3 기록) | **바뀜(좋은 쪽).** 11-05에는 연구 브랜치에만 있었으나 Step 10 병합으로 main 역사 안에 있습니다. 새 main 클론에서 바로 읽힙니다 | `git merge-base --is-ancestor 563db54 origin/main` 참 |
+| P-12 | `.gitattributes`가 `# Byte-exact: ...`와 `* -text` 두 줄 | **그대로.** 파일이 11-04와 같습니다 | `.gitattributes:1-2` |
+| P-13 | 태그 `studies-of-record-2026-10-23` = 태그 객체 `6e7c1f7…`, 커밋 `eacd57d…` | **그대로.** Claude 클론에서 `git rev-parse`로 확인했습니다 | `tests/frozen_guard.py:31-32` |
+| P-14 | 태그 커밋이 main의 조상 | **미검증.** Claude의 클론은 얕은 클론이라 git으로 확인하지 못했습니다(`git merge-base --is-ancestor eacd57d… 4054db4`가 1로 끝남, 역사가 baseline까지 닿지 않음). 문서 근거는 있습니다: README가 `eacd57d`를 main의 baseline이라고 적고, 10-27 안내서에는 그날 Claude가 같은 점검(`origin/main` 기준)을 돌려 "참"을 얻었다고 적혀 있습니다. 오늘의 main으로 다시 돌린 것은 아닙니다. 8.2의 점검이 소유자 화면에서 확인합니다 | `README.md:79-82`, `OWNER_GUIDE_1-3_1-5_2026-10-27.md:34` |
+| P-15 | `tests/frozen_guard.py:55-63`의 대기 목록이 작업 트리의 `out*/verdict.json` H2 상태를 봄. 병합 뒤 H2 두 줄이 빠지고 GROKTEAM look 때문에 조항 (d)는 남음 | **그대로.** 파일이 11-04와 같습니다 | `tests/frozen_guard.py:55-63, 85-91` |
+| P-16 | 신원 비교에 쓰는 소유자 커밋 `563db54`(7A.3 기록) | **바뀜.** 좋은 쪽으로 바뀌었습니다. 11-05에는 연구 브랜치에만 있었으나 Step 10 병합으로 main 역사 안에 있습니다. 새 main 클론에서 바로 읽힙니다 | `git merge-base --is-ancestor 563db54 origin/main` 참 |
 | P-17 | 준법 점검이 `paper_live/`를 보관 폴더로 건너뜀. 그래서 이 PR에 기준선 단계가 없음 | **그대로.** `tools/compliance/check.py`가 11-04와 같습니다. 오늘 main에서 `python -m tools.compliance.check --check`가 `consistency_status: PASS`였습니다 | `tools/compliance/check.py:34, 93-98, 135-136` |
 | P-18 | main 끝 커밋(초안이 11-05에 읽은 `a41fd7a`) | **바뀜.** 오늘 `4054db48d4cb0dea01a431f4db3eb41e73e954b0`(2026-11-29). 소유자가 복제할 때는 더 뒤일 수 있습니다. 스크립트는 "HEAD = origin/main"만 봅니다 | `git rev-parse origin/main` |
 | P-19 | `MANIFEST.json` 합치기와 기록 점검은 표 안의 스크립트 두 개로 함 | **그대로.** 저장소에는 이 일을 하는 도구가 없습니다(main에서 `h2_manifest_merge`, `h2_record_check`, `H2_READOUT_RECORD`를 찾아 없음). 10절의 스크립트는 초안과 글자까지 같고, 10.3의 점검 해시를 다시 계산해 같았습니다 | 26절 |
@@ -97,14 +97,14 @@
 |---|---|---|---|
 | P-21 | 워크플로는 두 개이고, 둘 다 sparse checkout이 `paper_live/`를 뺌 | **바뀜.** 지금 네 개입니다. 이 PR(`paper_live/` 아래만 바꿈)에서 도는 것은 `Compliance document review / Document and source consistency` 하나입니다. 그 checkout은 `!/paper_live/`로 이 파일들을 받지 않습니다 | 아래 표 |
 | P-22 | `Runtime packaging smoke`의 경로 필터가 `.github/workflows/runtime-smoke.yml:6` | **바뀜.** 필터는 지금 `:9`에 있고, 여전히 `paper_live/`가 없습니다 | `.github/workflows/runtime-smoke.yml:8-9` |
-| P-23 | `git switch`(git 2.23 이상) | **바뀜(확인됨).** 소유자가 2026-11-19 F16에서 `git switch main`을 썼고 F22까지 끝냈습니다 | `PILOT_OWNER_RUN_2026-11-11.md:849-855` |
-| P-24 | GitHub 로그인 필요 여부, push 가능 여부 | **일부 확인.** 소유자 PC에서 GitHub main에 push했습니다(F21, 2026-11-19). 새 클론에서 로그인 창이 뜨는지는 **미검증** | `OWNER_RULINGS_LOG.md:1866-1877` |
-| P-25 | Windows PowerShell 5.1 | **그대로(관례).** 소유자 실행표들은 "Windows PowerShell" 일반 창을 씁니다. 이 표의 명령은 5.1에서 쓰는 문법만 씁니다 | `PILOT_OWNER_RUN_2026-11-11.md:89` |
+| P-23 | `git switch`(git 2.23 이상) | **바뀜.** 소유자 PC에서 확인됐습니다. 소유자가 2026-11-19 F16에서 `git switch main`을 썼고 F22까지 끝냈습니다 | `PILOT_OWNER_RUN_2026-11-11.md:849-855` |
+| P-24 | GitHub 로그인 필요 여부, push 가능 여부 | **바뀜.** push는 확인됐습니다: 소유자 PC에서 GitHub main에 push했습니다(F21, 2026-11-19). 새 클론에서 로그인 창이 뜨는지는 **미검증** | `OWNER_RULINGS_LOG.md:1866-1877` |
+| P-25 | Windows PowerShell 5.1 | **그대로.** 소유자 실행표들은 "Windows PowerShell" 일반 창을 쓰고, 소유자는 그 창으로 11-19 F22까지 마쳤습니다. 이 표의 명령은 5.1에서 쓰는 문법만 씁니다 | `PILOT_OWNER_RUN_2026-11-11.md:89` |
 | P-26 | 판독 venv `QUANTGEN-h2venv`(실행표 15절 3번: main 커밋까지 두자는 제안) | **미검증.** 없으면 전역 `python`을 씁니다. 두 스크립트는 표준 라이브러리만 씁니다 | 6.3 |
-| P-27 | 사용자 폴더 이름을 명령에 그대로 적음 | **바뀜(표기만).** `$env:USERPROFILE`로 적습니다. 폴더 자리는 같습니다. 5.1이 같은 자리인지 확인합니다 | 머리말 |
+| P-27 | 사용자 폴더 이름을 명령에 그대로 적음 | **바뀜.** 표기만 바뀌었습니다: `$env:USERPROFILE`로 적습니다. 폴더 자리는 같습니다. 5.1이 같은 자리인지 확인합니다 | 머리말 |
 | P-28 | `frozen_file`의 사용자 폴더 이름은 main 문서에 이미 공개돼 있음 | **그대로.** `docs/ARCHITECTURE_REVIEW.md:4`에 여전히 사용자 폴더 경로가 있습니다 | `[확인 필요 #6]` |
 | P-29 | 12-05 09:00 KST 1회 알림 `h2-readout-deadline-warning`은 판독이 끝나면 끔(H-D9) | **미검증.** 껐다는 기록을 찾지 못했습니다. 오늘(12-01)부터 4일 뒤입니다. 켜져 있으면 잘못 울릴 수 있습니다(준비 문서 6.6) | 분리 스펙 `:633-635`, `[확인 필요 #14]` |
-| P-30 | 5분봉 보관 기한(코드상 마지막 평일 12-11) | **해당 없음.** 판독은 11-05에 끝났습니다. 다만 태그 클론과 비공개 사본이 유일한 원본입니다. H-D4로 다시 돌리지 않으므로 지우지 않습니다 | 준비 문서 2.3 |
+| P-30 | 5분봉 보관 기한(코드상 마지막 평일 12-11) | **바뀜.** 이 기한은 더는 걸리지 않습니다: 판독은 11-05에 끝났습니다. 다만 태그 클론과 비공개 사본이 유일한 원본입니다. H-D4로 다시 돌리지 않으므로 지우지 않습니다 | 준비 문서 2.3 |
 
 P-21의 네 워크플로:
 
@@ -1113,7 +1113,7 @@ paper_live: H2 holdout readout outputs, both profiles (⑧-1)
 
 ### 18.2 PR 본문 `[확인 필요 #3, #4, #5]`
 
-`<...>` 두 곳(8.2의 main 기준 커밋, 14절의 `OK`/`MERGED`)을 채워 붙여 넣습니다. 초안 16.2와 달라진 곳은 "병합" 절뿐입니다(2절 P-03, P-21).
+`<...>` 두 곳(8.2의 main 기준 커밋, 14절의 `OK`/`MERGED`)을 채워 붙여 넣습니다. 초안 16.2와 달라진 곳은 두 군데입니다: "병합" 절(2절 P-03, P-21), 그리고 main 기준 커밋 자리의 절 번호(초안 6.2 → 이 표 8.2).
 
 ```
 ## 요약
@@ -1281,7 +1281,7 @@ main 세션(QUANTGEN/MAIN, main에 PR을 병합하는 Claude 세션)에 아래�
 ### 26.1 읽은 것
 
 - 초안 브랜치 `origin/claude/h2-readout-prep-20261104`(끝 `a76af7d`)의 `docs/nautilus_bridge/H2_MAIN_COMMIT_SHEET_DRAFT_2026-11-05.md`, `H2_RUN_SHEET_2026-11-04.md`, `H2_READOUT_PREP_2026-11-04.md`(`git show`로 읽음).
-- main `4054db4`: `docs/nautilus_bridge/OWNER_RULINGS_LOG.md`(H2, H-D, U1~U4, 동결, Step 10 병합, GH-1, 11-24 절), `REMAINING_WORK_2026-11-24.md`(⑧-1/c 행), `REMAINING_WORK_2026-10-27.md:118-136`, 분리 스펙, `docs/product/PILOT_OWNER_RUN_2026-11-11.md`(F16~F22), `README.md:79-82`, `tests/frozen_guard.py`, `paper_live/{engine,config,replay,verdict}.py`(코드만), `tools/compliance/check.py`, `.github/workflows/*.yml`, `.gitattributes`.
+- main `4054db4`: `docs/nautilus_bridge/OWNER_RULINGS_LOG.md`(H2, H-D, U1~U4, 동결, Step 10 병합, GH-1, 11-24 절), `REMAINING_WORK_2026-11-24.md`(⑧-1/c 행), `REMAINING_WORK_2026-10-27.md:118-136`, 분리 스펙, `docs/product/PILOT_OWNER_RUN_2026-11-11.md`(F 시작 조건 `:686`, F16~F22), `docs/platform/PLATFORM_EXPANSION_2026-11-17.md:47`(P3~F21 동결 그림), `docs/nautilus_bridge/OWNER_GUIDE_1-3_1-5_2026-10-27.md:34`, `README.md:79-82`, `tests/frozen_guard.py`, `paper_live/{engine,config,replay,verdict}.py`(코드만), `tools/compliance/check.py`, `.github/workflows/*.yml`, `.gitattributes`.
 
 ### 26.2 실행한 확인
 
@@ -1289,7 +1289,7 @@ main 세션(QUANTGEN/MAIN, main에 PR을 병합하는 Claude 세션)에 아래�
 |---|---|
 | 판독 경로 파일의 sha256 앞 16자리(태그 / 11-04 `bb35b3b` / main `4054db4`) | `paper_live/engine.py` `642fc67b10399887`, `config.py` `dc712a9d167e6fb5`, `replay.py` `e83d86f77bd413dc`, `verdict.py` `769ab357be740a9e`, `power.py` `5bcf782fd04397a0`, `core/quant/gate_ledger.py` `018eaa960b2411dc`, `core/calendars/__init__.py` `39018920ce891312`. 세 곳 모두 같음 |
 | 11-04와 main의 sha256이 같은 파일 | `tests/frozen_guard.py`, `.gitattributes`, `tools/compliance/check.py`, 분리 스펙. 다른 파일: `.github/workflows/runtime-smoke.yml`(경로 필터가 늘어남) |
-| 태그와 커밋 | `studies-of-record-2026-10-23` → 태그 객체 `6e7c1f7…`, 커밋 `eacd57d…`(부모 없는 baseline 커밋). Claude의 클론은 얕은 클론이라 main의 조상 관계는 문서로만 확인 |
+| 태그와 커밋 | `studies-of-record-2026-10-23` → 태그 객체 `6e7c1f7…`, 커밋 `eacd57d…`(부모 없는 baseline 커밋). Claude의 클론은 얕은 클론이라 main의 조상 관계는 git으로 확인하지 못함(`--is-ancestor`가 1로 끝남). 문서 근거만 있어 2절 P-14는 미검증 |
 | 소유자 커밋 `563db54`, `fe37e82`, Step 10 병합 `6e077dc` | 모두 main 역사 안에 있음 |
 | 두 프로필의 종목 목록 | main의 `paper_live/config.py`를 `PAPER_PROFILE=base`, `krx`로 불러 계산. base 27, krx 21. 스크립트의 `PROFILES`와 같음 |
 | 스크립트 점검 해시(10.3의 계산법) | 이 표의 두 스크립트: `0f6685cb36a0c7f1`, `c067d316fda5ee5f`. 초안의 기대값과 같음 |
