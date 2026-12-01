@@ -14,11 +14,11 @@ task: data-source
 cycle: 2026-11-24
 done_ids: none
 next_ids: DS-5b, DS-5c, DS-5a
-updated_at: 2026-12-01T19:30:00+09:00
+updated_at: 2026-12-01T20:20:00+09:00
 stale_after_hours: 3
 waiting_on: owner
 work_branch: claude/ds-stage2-events-20261201
-work_commit: 4bf993d
+work_commit: c1f4787
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -29,6 +29,10 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-13 — 2026-12-01T20:20+09:00
+
+- `claude/ds-stage2-events-20261201` @ c1f4787: core/didm/ingest/aliases_source.py, collect_daily --edgar-names / --sec-ticker-file / --opendart-corpcodes, data/didm/opendart.fetch_corpcode_archive. 시험 13, 변형 5, didm 502 OK. KRX 수집기는 만들지 않음.
 
 ## DATA_SOURCE (Claude) DS-12 — 2026-12-01T19:30+09:00
 
