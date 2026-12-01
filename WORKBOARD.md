@@ -1,3 +1,62 @@
+## 2026-12-01 19:30 KST 갱신 — 메인 Claude 재개 (이 블록이 아래 모든 블록보다 우선)
+
+git 기준: main `4054db4` (#150 `e510298` 통합 ①, #153 `ba021da` 고객용 회원 문서, #154 `4054db4` UI·Q-SCORE v0.3 — 셋 다 GPT가 11-28에 병합, 메인이 트리·CI로 확인) · 통합 ② `claude/integration2-20261124` @ `7d3338b` (GPT `fa5dd53` 위에 main `4054db4`와 os-apk-followups `d1b84d6` 합침, origin) · handoff checkpoint `3880356` (LEDGER +18행).
+
+11-24 밤부터 12-01 17:00 KST까지 메인은 주간 사용량 100%로 멈춰 있었다. 그동안 GPT가 소유자 지시로 인수해 #150·#153·#154를 병합하고 통합 ②에 검토 수정 4커밋을 더한 뒤 11-29 00:01에 돌려줬다(`WEEKLY_HANDOFF_2026-11-28_main.md`). 메인이 확인한 것은 `CURRENT.md` 4절 표.
+
+### B'''. 이번 재개에서 한 일과 배분 (메인이 git에서 확인)
+
+| 세션 | 일 | 브랜치 @ 커밋 | 어디로 | 상태 |
+|---|---|---|---|---|
+| GPT(11-28) | 통합 ② 검토 수정: 3eff78c 확인 기록 직렬화·판정 보존, a0aab45 GDELT 공개 시각, 0563a7d Linux 미확인 구분·APK 후속, fa5dd53 출처 미확인 행 제외·연결 확인 1회 | gpt/main-handoff-20261128 @ `fa5dd53` | 통합 ② | [x] 합침. 19개 모듈 322개 재실행 OK |
+| OS | os-apk-followups(OSF-2·5·7~10) + TRIAL 10-3 | os-apk-followups @ `d1b84d6` | 통합 ② | [x] 합침(트리 차이 0, GPT가 먼저 옮김) |
+| 메인 | 통합 ② 독립 검토 9갈래(8갈래 + GPT 4커밋) | `7d3338b` | 통합 ② PR | [ ] 진행 중 |
+| DIDM_DEV | DIDM-7/a, DIDM-9/b, DIDM-9/c, DIDM-S2/a (11-24 묶음 다시 보냄; 그때 마지막 턴이 사용량 한도로 실패) | didm-dev | 통합 ③ | [ ] 배분함 (19:1x) |
+| DATA_SOURCE | DS-11 Stage 2 사건 목록(8-K·OpenDART 파일 + DS-9 규칙 + GDELT 7일 창, 오프라인) | ds-stage2-events-20261201 (예정) | 통합 ③ | [ ] 배분함 (19:2x) |
+| OS | OS-F1/dryrun-main: main 4054db4에서 PySide6 전환 사전 시범(적용 없음, TRIAL 10-4절) | os-f1-dryrun-20261201 (예정) | 통합 ③ | [ ] 배분함 (19:1x) |
+| PAYMENTS | P10 `ea7f4b0` 보류(OA-63), P11 D12-A 메모 보고 없음 | — | — | [ ] 소유자 한 줄(OA-55) 필요 |
+| QUANTGPT | 다음 일 5건(아래 절 8)이 전달 대기 | quantgpt-q0 @ `326f5a5` | — | [ ] 소유자 한 줄(OA-54) 필요 |
+| 메인 | Claude 연구 초안 3개(⑨-4/2/d, ⑨-3a/recorder/1/payload, ⑧-1/c)는 11-24 컨테이너 재시작으로 유실(원격 ref 없음) → 다시 구현 | — | 통합 ③ | [ ] |
+
+### 메인 결정 (12-01)
+
+- 통합 ②는 GPT의 `fa5dd53`을 그대로 이어받는다(56e7b5e의 직선 자손 4커밋). 이유: 경합·미래 자료 수정이 들어 있고 재실행이 통과.
+- DIDM 도입 순서(소유자 결정, main `docs/product/Q_SCORE_V03.md`): DIDM은 TRADEGEN에 먼저 구현, 그 결과를 받은 뒤 QUANTGEN 분석 엔진·Q-SCORE에 연결. 메인 해석(소유자 확인 OA-64): QUANTGEN `core/didm`의 연구·검증 코드(DIDM_DEV, DATA_SOURCE)는 계속하고, Q-SCORE·분석 엔진·화면 연결만 멈춘다.
+- 새 로드맵 ID DS-11(Stage 2 사건 목록)은 통합 ②의 REMAINING_WORK에 등록한다.
+
+### 메인 → QUANTGPT (이어서, 위 절 1~15 다음)
+
+16. (12-01) 통합 ① #150이 main `e510298`에 들어갔다: `core/didm/llm/judgement.py`, `docs/didm/schema/`, 인계 도구의 QUANTGPT 칸(`--doc`)이 main 기준. QGPT-62/a는 main의 schema·conformance로 시험한다.
+17. (12-01) LEDGER에 QGPT-01/a, 02, 02/replay, 03, 04, 05, 20, 21을 기록했다(메인이 `cd qgpt && python -B -m unittest discover -s tests` 122개 OK 재확인). QGPT-11은 묶음 분리 검사(QGPT-10/a의 ID 규칙)가 남아 아직 기록하지 않는다.
+18. (12-01) 소유자 결정: DIDM은 TRADEGEN 선구현 뒤 QUANTGEN에 도입. QuantGPT의 T-NEWS 출력 계약(`didm-judgement-v0`)은 그대로.
+19. 다음 일은 절 8 그대로(QGPT-04/2 → QGPT-62/a → QGPT-10/a → QGPT-11 마무리 → QGPT-12/prep → QGPT-01/b). 건마다 메인에 보고.
+
+### 메인 → PAYMENTS_ACCOUNT_KEYS (이어서, 위 절 1~8 다음)
+
+9. (12-01) P4: GPT가 소유자 승인으로 고객용 문서 두 편만 분리해 #153 → main `ba021da`에 넣었고 #152(policy-pr2)는 병합 없이 닫았다. 운영 원본 10개는 공개 저장소에 넣지 않는다. P4 완료(LEDGER `P4/customer-docs`).
+10. (12-01) P10 `ea7f4b0`은 여전히 소유자 답 3개(OA-63) 뒤. 이 브랜치에 더 커밋하지 말 것.
+11. (12-01) P11(D12-A 메모) 보고가 아직 없다. 진행 중이면 끝나는 대로 보고, 시작 전이면 지금 시작.
+
+### C'''. 소유자 수동 작업 (12-01 다시 셈)
+
+| ID | 내용 | 마감 | 근거 |
+|---|---|---|---|
+| OA-54 | QUANTGPT 세션에 한 줄: "handoff 브랜치 WORKBOARD.md의 '메인 → QUANTGPT' 절을 읽고 따르세요." (11-24부터 멈춤) | 24시간 안 | 위 절 16~19 |
+| OA-55 | PAYMENTS 세션에 한 줄: "handoff 브랜치 WORKBOARD.md의 '메인 → PAYMENTS_ACCOUNT_KEYS' 절을 읽고 따르세요." | 24시간 안 | 위 절 9~11 |
+| OA-63 | P10 판매 빌드 게이트웨이 프로필: ① 공개 빌드 commercial 고정 ② 베타 기본값 ③ Yahoo 계열 SYNTHETIC·모의투자 FMP 해외 시세 불가 수용 (PAYMENTS를 막고 있음) | 24시간 안 | `docs/commercial/GATEWAY_DESIGN.md` v0.3.4(P10 브랜치) |
+| OA-64 (새) | DIDM 도입 순서 결정의 범위: QUANTGEN `core/didm` 연구·검증 코드는 계속하고 Q-SCORE·분석 엔진 연결만 멈추는 메인 해석이 맞는지(아니면 DIDM_DEV 개발을 TRADEGEN 쪽으로 옮길지) | 24시간 안(DIDM_DEV 진행 중) | `docs/product/Q_SCORE_V03.md` |
+| OA-09 | 홈 지표 진단 명령 실행 후 출력 붙이기 (DS-H 부모를 막음) | 24시간 안 | `docs/product/HOME_INDICATORS_DATA_2026-11-20.md` |
+| OA-49 | QUANTGPT 세션에 명세서 v1.0 파일 올리기 | 24시간 안 | 위 절 9 |
+| OA-03, OA-04, OA-05 | SES 확인 한 줄, 웹사이트 세션 문장·프롬프트 붙이기 | 24시간 안(11-19부터) | 아래 표 |
+| OA-62 | 연구용 뉴스 약관 (a)~(d) | 표본 결정 전 | 11-24 블록 |
+| OA-56 | DIDM 사전등록 V0.1 14문항 | 24시간 밖 | 통합 ② `docs/didm/PREREG_V0_1_PROPOSAL_2026-11-24.md` |
+| OA-65 (새) | #154 Windows 실화면 점검 PC7 (GPT 기록: 미실시) | 24시간 밖 | handoff `CURRENT.md` 이전 판 |
+| OA-48 | 닫음: #140은 #151·#154 경로로 main에 들어감 | — | — |
+
+push_log (2026-12-01): 19:3x KST 1회 — OA-54, 55, 63, 64, 09, 49, 03, 04, 05.
+
+---
+
 ## 2026-11-24 21:05 KST 갱신 — 19:10 블록 뒤 보고·결정 (이 블록이 아래 블록보다 우선)
 
 git 기준: main `de32ea1` · 통합 ① PR [#150](https://github.com/xkg4real/quantgen/pull/150) head `4f53f86` (CI: 문서·임시 원장·문법 성공, 설치 작업 4건 진행 중) · 통합 ② `claude/integration2-20261124` @ `0dfd1aa` (origin).

@@ -1,3 +1,18 @@
+## 2026-12-01T19:30:00+09:00 · 메인 — 대기열 갱신 (이 블록이 아래 블록보다 우선)
+
+끝난 것(GPT, 11-28, 메인이 12-01 트리·CI로 확인): 차례 12~14 통합 ① → #150 → main `e510298` · 차례 15 P4 → 고객용 문서만 #153 → main `ba021da`(#152 병합 없이 닫음) · UI #140·#151 → #154 → main `4054db4`(UI + Q-SCORE v0.3, Windows PC7 실화면은 미실시).
+
+| 차례 | 항목 | 들어가는 브랜치 @ 커밋 | 상태 |
+|---|---|---|---|
+| 16 | **통합 PR ②** `claude/integration2-20261124` @ `7d3338b` | 11-24 묶음(OS 4, DS 13, PAYMENTS 3, DIDM 묶음) + GPT 수정 4커밋 `fa5dd53` + os-apk-followups `d1b84d6` + main `4054db4` | **병합: 메인 (통합 ②)**. 독립 검토 9갈래 진행 중 → 수정 → 기준선 1회 갱신 → UI 변경 JSON → PR → CI 녹색이면 메인이 merge commit |
+| 17 | 통합 PR ③ | DIDM_DEV(DIDM-7/a, 9/b, 9/c, S2/a), DATA_SOURCE DS-11, OS OS-F1/dryrun-main, 메인 연구 단위 3개 | 16 뒤. 보고가 오는 대로 메인이 모음 |
+| 보류 | P10 `claude/payments-gateway-profile-20261124` @ `ea7f4b0` | — | 소유자 답(OA-63) 뒤 메인 독립 검토 |
+| 보류 | PR #148 스킬 | `claude/quant-skills-20261123` @ `462f7df` | 막는 지적(NautilusTrader 문서 6개 출처·라이선스) — 소유자 라이선스 판단 전 병합 안 함 |
+| 6 | OS-F1 PySide6 전환 적용 | OS | #140 조건 충족(main에 들어감). 사전 시범(차례 17) 뒤 소유자 "OS go" |
+| — | QUANTGPT `qgpt/` | quantgpt-q0 `326f5a5` | main PR 없음(소유자 결정). 원장 행만 |
+
+규칙 그대로: PR은 "병합: <세션>" 뒤에만, source-review.json을 바꾸는 PR은 한 번에 하나, 병합 버튼은 메인, Vercel 상태 무시.
+
 ## 2026-11-24T19:10:00+09:00 · 메인 — 대기열 갱신 (이 블록이 아래 18:45 블록보다 우선)
 
 끝난 것: 차례 10 PAY-0·PAY-2 → PR #149 → main `de32ea1` · 차례 11 GH-2 → PR #147 → main `dfae585`. 차례 9(PR #148 스킬)는 **보류**: 막는 지적 1건(가져온 NautilusTrader 문서 6개의 출처·라이선스 표기)과 큰 지적 4건, `plans/2026-11-24/PR148_REVIEW.md`.
