@@ -154,6 +154,8 @@ def _filing_events(rows: Iterable[Any], source_id: str, prefix: str, id_field: s
         if _get(row, "source_id") != source_id:
             raise Stage2Error(f"expected {source_id} rows")
         payload = _get(row, "payload") or {}
+        if source_id == "opendart" and event_rules.inquiry_answer(str(payload.get("report_nm", ""))) is not None:
+            continue                     # DS-15: an inquiry answer is not an event and not untyped (inquiry_answers)
         hint = event_rules.hint_for_row({"source_id": source_id, "payload": payload})
         if hint.types == (EventType.NONE,):
             untyped += 1
@@ -389,3 +391,66 @@ def filing_articles(events: Iterable[Event]) -> list[FilingArticle]:
         out.append(FilingArticle(f"{source_id}:{ref}", ref, source_id, first.entity_id, types, first.first_public_at,
                                  first.visible_at, basis, first.amendment))
     return sorted(out, key=lambda a: (a.received_at, a.article_id))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# DS-15: OpenDART answers to an exchange inquiry about a rumour or report, and rumour clarifications. They are kept
+# out of the event table (and out of the untyped count) and given here on their own: stance from the report name,
+# whether the name carries the rumour's gist (the gist's words are neither stored nor output), the re-filing
+# deadline when the name states it, and the same three times and two bases as the filing events. DIDM_DEV decides
+# whether and how a stance feeds credibility (judgement v1 stance, not wired here).
+
+@dataclass(frozen=True)
+class InquiryAnswer:
+    entity_id: str                 # dart:<corp_code>
+    origin_id: str                 # rcept_no
+    stance: str                    # confirmed / denied / undetermined / unknown
+    has_gist: bool
+    refile_by: str | None          # YYYY-MM-DD
+    amendment: bool
+    first_public_at: datetime
+    known_at: datetime
+    visible_at: datetime
+    source_id: str = "opendart"
+    basis: str = LIVE
+
+    @property
+    def available_at(self) -> datetime:
+        return _cutoff(self.first_public_at, "date")
+
+
+def inquiry_answers(rows: Iterable[Any], *, basis: str = LIVE) -> list[InquiryAnswer]:
+    """opendart rows -> the inquiry answers among them (other filings are skipped; edgar rows are refused)."""
+    _basis(basis)
+    out = []
+    for row in _allowed(rows):
+        if _get(row, "source_id") != "opendart":
+            raise Stage2Error("inquiry answers come from opendart rows")
+        payload = _get(row, "payload") or {}
+        answer = event_rules.inquiry_answer(str(payload.get("report_nm", "")))
+        if answer is None:
+            continue
+        entity = str(payload.get("corp_code") or "").strip()
+        if not entity:
+            raise Stage2Error("opendart row without corp_code")
+        public = _time(_get(row, "published_at"), "published_at")
+        known = _time(_get(row, "received_at"), "received_at")
+        precision = payload.get("time_precision") or "date"
+        out.append(InquiryAnswer(f"dart:{entity}", str(_get(row, "item_id")), answer.stance, answer.has_gist,
+                                 answer.refile_by.isoformat() if answer.refile_by else None, answer.amendment,
+                                 public, known, _visible(public, known, precision, basis), basis=basis))
+    return sorted(out, key=lambda a: (a.visible_at, a.origin_id))
+
+
+ANSWER_COLUMNS = ("origin_id", "entity_id", "stance", "has_gist", "refile_by", "amendment", "first_public_at",
+                  "available_at", "first_known_at", "visible_at", "time_basis")
+
+
+def answer_rows(answers: Iterable[InquiryAnswer]) -> list[dict]:
+    """Flat rows for CSV/JSON. No report name, no gist text."""
+    answers = list(answers)
+    _one_basis(answers)
+    return [{"origin_id": a.origin_id, "entity_id": a.entity_id, "stance": a.stance, "has_gist": a.has_gist,
+             "refile_by": a.refile_by, "amendment": a.amendment, "first_public_at": a.first_public_at.isoformat(),
+             "available_at": a.available_at.isoformat(), "first_known_at": a.known_at.isoformat(),
+             "visible_at": a.visible_at.isoformat(), "time_basis": a.basis} for a in answers]

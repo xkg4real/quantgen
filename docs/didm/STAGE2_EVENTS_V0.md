@@ -18,8 +18,9 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 | `--as-of` | 그 시각의 결정이 볼 수 있었던 것만으로 표를 만듦 |
 | `--time-basis` | `live` (기본, 받은 시각까지 따짐) / `replay` (과거 재현, 공개 시각만 따짐) — 8절 |
 | `--out` | `.csv` 또는 `.json`, **저장소 밖**만 허용 |
+| `--answers-out` | OpenDART 조회공시 답변·해명 표 (9절), `.csv`/`.json`, 저장소 밖 |
 
-출력: `stage2 events: edgar_filings N, edgar_untyped N, opendart_filings N, opendart_untyped N, events N, gdelt_mentions N, groups N -> 파일`.
+출력: `stage2 events (live|replay): edgar_filings N, edgar_untyped N, opendart_filings N, opendart_untyped N, opendart_inquiry_answers N, events N, gdelt_mentions N, groups N -> 파일`.
 
 ## 2. 사건 (공시 → 사건)
 
@@ -52,7 +53,7 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 ## 6. 미검증
 
 - OpenDART 보고서명 규칙 (`EVENT_RULES_V0` 3절 전부 미검증) — 실측 뒤 고침.
-- OpenDART 조회공시 답변 (풍문·보도 확인/부인/미확정)은 수집 목록에 들어오지만, 답변 뒤 풍문 요지에 `합병`·`소송` 같은 말이 있으면 부인한 풍문도 그 유형의 사건이 됨 — `EVENT_RULES_V0` 3.1절 (제안만, 코드 그대로).
+- OpenDART 조회공시 답변·해명의 이름 형식과 입장 표기 (`EVENT_RULES_V0` 3.1절, 2차 출처·미검증) — 9절.
 - GDELT 유형 (`type_of`)은 아직 규칙 없음 → 지금은 유형 없는 언급으로만 붙음. 유형 규칙은 DIDM_DEV와 정할 일.
 - 별칭 사전은 아직 없음 (SAMPLE_EXPANSION 8절) → `--aliases`는 손으로 만든 JSON.
 
@@ -87,3 +88,11 @@ python -m tools.didm.stage2_events --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" 
 - 사건 목록 → 공시마다 `FilingArticle` 하나: `article_id` (`sec-edgar:<accession>` / `opendart:<rcept_no>`), **`origin_id` (접수번호)**, `source_id`, `entity_id` (`cik:`/`dart:`), `event_types` (우선순위 순), `published_at`, `received_at` (= 그 기준의 `visible_at`), `time_basis`, `amendment`. 같은 공시를 두 번 모아도 한 건.
 - 필드 이름은 DIDM 파이프라인 (`core/didm/sim/pipeline.run`의 `articles`)과 같습니다: `article_id`, `received_at`, `published_at`, `origin_id` (DIDM-S2/b, cf2c946). 제목·본문·출처 등급·입장·공식 여부는 DIDM 몫 (제목·본문은 호출자가 메모리로만 가져옴, 여기 저장 안 함).
 - 계약 시험: 이름 일치, `judgement.validate_request`가 `article_id`·`entity_id`를 받음, `pipeline.record_id` 형식, 표의 `origin_ids` 열. DIDM 파일은 읽기만 했습니다.
+
+## 9. 조회공시 답변·해명 공시 분리 (DS-15, 2026-12-01)
+
+- 메인 결정 (2026-12-01): 부인한 풍문이 M&A·소송 사건이 되던 것을 고침. 규칙은 `EVENT_RULES_V0` 3.1절, 코드는 `event_rules.inquiry_answer` (이름 → 입장) + `stage2_events.inquiry_answers` (행 → 출력), 시험 `tests/didm_inquiry_answers_acceptance.py`.
+- **사건 표 밖:** `opendart_events`는 답변 행을 건너뜀 (사건도 아니고 `opendart_untyped`에도 안 셈). 명령 출력에 `opendart_inquiry_answers N`으로 따로 셈.
+- **출력 `inquiry_answers`** (`--answers-out`, `answer_rows`): `origin_id` (rcept_no), `entity_id` (`dart:`), `stance` (`confirmed`/`denied`/`undetermined`/`unknown`), `has_gist`, `refile_by`, `amendment`, `first_public_at`, `available_at` (접수일 다음 날 00:00 KST), `first_known_at`, `visible_at`, `time_basis`. 보고서명·풍문 요지 글자는 없음.
+- **시간:** 공시 사건과 같은 규칙과 두 기준 (8절). `live_as_of`/`replay_as_of`로 읽고 섞으면 거부. `--as-of`를 주면 답변 표도 그 시각까지 보이던 것만.
+- **DIDM과의 경계:** 이 출력은 DIDM에 아직 연결하지 않았습니다. DIDM_DEV의 판단 v1에 `stance`가 승인되면 DIDM_DEV가 이 표를 소문·부인 신뢰 갱신 입력으로 씁니다 (어느 사건·소문과 잇는지, `unknown`·`undetermined`를 어떻게 셀지, 재공시를 어떻게 다룰지는 DIDM_DEV 규칙). 이 세션은 `core/didm/llm`·`sim`·`entities`를 고치지 않았습니다.
