@@ -123,3 +123,11 @@ python -I -m tools.didm.collect_daily --data-dir "$env:LOCALAPPDATA\QUANTGEN\did
 - 열: `trade_date,meeting_date,lower_bp,upper_bp,probability` (+ 선택 `published_at,current_lower_bp,current_upper_bp`). 자세한 형식은 `DS4C_FEDWATCH_DESIGN_2026-11-24.md` 8절.
 - 기대: `FedWatch file x.csv: trade days N (...), meeting rows M, refused days 0, new M`. 거부된 날은 `FedWatch refused <날짜>: <이유>`로 나옵니다.
 - 가입·이력 저장 허용 여부 (OA-31)는 별도 질문입니다. 법률 자문이 아닙니다.
+
+## 10. (선택, DS-13) 별칭 원자료
+
+```
+python -m tools.didm.collect_daily --data-dir "$env:LOCALAPPDATA\QUANTGEN\didm" --no-gdelt --edgar-names 320193 --opendart-corpcodes
+```
+
+기대: `EDGAR names CIK 320193: alias rows N, new N`, `OpenDART corpCode (download): alias rows N, new N`. SEC 티커 표는 브라우저로 받은 `company_tickers.json`을 `--sec-ticker-file <경로>`로 읽습니다 (이 명령이 www.sec.gov를 직접 열지 않음). 다시 돌리면 바뀐 것만 `new`에 셉니다.

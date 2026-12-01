@@ -24,3 +24,24 @@ def fetch_listing(bgn_de: str, end_de: str, *, client: OpenDARTClient | None = N
         if page >= int(payload.get("total_page") or 1):
             break
     return pages
+
+
+def fetch_corpcode_archive(*, client: OpenDARTClient | None = None, get=None) -> bytes:
+    """DS-13: the whole corpCode.xml zip (all companies, listed or not) with the existing OPENDART_API_KEY and
+    host. The app's cached ticker map (data.krx) keeps listed companies only, so this asks for the file itself.
+    Errors carry the HTTP status only (the key travels in the query string)."""
+    from data.krx.opendart_client import DARTError
+    client = client or OpenDARTClient()
+    key = client._need()  # noqa: SLF001 - same key handling as fetch_listing
+    if get is None:
+        import requests
+        get = requests.get
+    try:
+        resp = get(f"{client.base_url}/corpCode.xml", params={"crtfc_key": key}, timeout=max(client.timeout_s, 60))
+    except Exception as exc:
+        raise DARTError(f"corpCode: {type(exc).__name__}") from None
+    if resp.status_code != 200:
+        raise DARTError(f"corpCode: HTTP {resp.status_code}")
+    if resp.content[:2] != b"PK":
+        raise DARTError("corpCode: not a zip (key or quota error)")
+    return resp.content

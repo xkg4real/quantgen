@@ -160,6 +160,18 @@
 3. `--opendart-corpcodes` — corpCode.xml 스냅숏 (기존 키).
 4. `--krx-listing YYYYMMDD [...]` — 공공데이터포털 KRX상장종목정보, 기준일자별 스냅숏. 새 호스트 `apis.data.go.kr`, 새 키.
 
+
+**상태 (DS-13, 2026-12-01, 메인 승인 범위 = 1·3과 2의 파일 입력판, 4 제외):**
+
+| 옵션 | 상태 | 행 |
+|---|---|---|
+| 1 `--edgar-names CIK...` | **구현** (data.sec.gov, 기존 호스트·User-Agent) | source `sec-edgar-names`: 현재 이름, 이전 이름 (formerNames — 키 이름 미검증이라 `{name, from, to}`와 `{name, date}` 두 모양 모두 받음), 현재 티커 |
+| 2 `--sec-ticker-file PATH [--sec-ticker-date]` | **구현 (파일 입력만)** — www.sec.gov는 열지 않음 | source `sec-company-tickers`: 티커 → CIK 스냅숏, `observed_on` = 인자 또는 파일 날짜. 회사명 (title)은 저장 안 함 |
+| 3 `--opendart-corpcodes [PATH]` | **구현** (zip/xml 파일, 또는 PATH 없이 기존 키로 받기) | source `opendart-corpcodes`: 한글명·영문명·종목코드, `modify_date` (마지막 기업개황 변경일 — 이름 시작일 아님) |
+| 4 `--krx-listing` | **만들지 않음** (공공누리 4유형·KRX 약관: 비상업 전용, `terms.py` 예약 id 유지) | — |
+
+공통: `kind` = `entity_alias_source`, payload = Linker `Alias` 필드 (`alias`, `entity_id` cik:/dart:, `target_kind` firm, `valid_from`, `valid_to`) + `alias_kind`, 날짜를 모르면 None과 `date_note` (사유). published_at = 유효 시작일 (모르면 받은 시각), received_at = 받거나 읽은 시각 (파일은 수정 시각). 같은 내용을 다시 읽으면 새 행 없음. 사전 조립 (유효 구간·충돌)은 DIDM_DEV 칸 — 시작일이 있는 행은 `aliases_source.alias_records` → DS-12 `aliases_from_records` → Linker로 바로 조립됨 (시험). 코드: `core/didm/ingest/aliases_source.py`, 시험: `tests/didm_alias_sources_acceptance.py`.
+
 ### 8.5 직접 열어 확인할 호스트 (메인이 환경 승인 요청)
 
 | 호스트 | 확인할 것 |
