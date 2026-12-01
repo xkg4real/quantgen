@@ -23,6 +23,12 @@ defines and the repository did not compute, SMA-200 and 60/40 (B-Q7 of 2026-11-1
 sessions, so that S-4 can compare the challenger with them. It calls the frozen `core.quant.strategies` and never
 edits it, runs no comparison and names no outcome. See the section "⑨-4/2/d" below.
 
+**⑨-4/2/e** (2026-12-01) adds `core/adoption/forecast_rules.py`: the forecast line F-2 of criteria 4.1.2, a
+Diebold-Mariano test of the challenger against the incumbent with `forecast_eval.dm_test` (F-7 and M-5: 500
+origins, alpha 0.10 at h = 1 and 0.05 at h > 1), the 6.2 zone and the holdout line, with Clark-West printed as a
+reference line only (B-Q4 of 2026-11-11). It names no outcome and is not read by `strategy_outcome`. See the section
+"⑨-4/2/e" below.
+
 ## Sources and rulings
 
 - Criteria: `docs/nautilus_bridge/MODEL_ADOPTION_CRITERIA_DRAFT_2026-11-04.md` (commits `c96f338`, `c814d22`),
@@ -726,6 +732,149 @@ refusal turned into acceptance, and the warm-up check as `i < first`, `i - 1 <= 
 `compile()` and `ast.parse(feature_version=(3, 10))` of the three module files and the test pass under Python
 3.11.18, 3.12.3 and 3.13.18; `git diff --check` is clean. Not verified: as above.
 
+## ⑨-4/2/e: forecast line F-2, DM decides and Clark-West is printed for reference (2026-12-01)
+
+### The rulings
+
+- Roadmap row (`docs/nautilus_bridge/REMAINING_WORK_2026-11-24.md`, section 2.6), verbatim: "⑨-4/2/e | 채택 전략
+  점검: 예측 규칙 줄(DM 판정, Clark-West는 참고로만 인쇄). 동결 하네스는 부르기만 함".
+- Criteria 4.1.2 (PROPOSAL, decision 5), the rows this unit applies, verbatim:
+
+  | # | 규칙 | 기본값 |
+  | --- | --- | --- |
+  | F-2 | 현직 대비 DM. 손실 차 d = L_도전 − L_현직, `forecast_eval.dm_test`(HAC lag max(10, 2h), HLN 보정, t(n−1)). t < 0이고 단측 p(양측 p의 절반) ≤ α. α는 F-7을 따릅니다 | F-7 |
+  | F-3 | 도전자가 현직을 포함하는 중첩 모형이면 DM 대신 Clark–West 단측 p ≤ 0.10 | - |
+  | F-7 | 공통 원점 500 이상(모든 h). h = 1은 α 0.10, h > 1은 α 0.05. 원점이 모자라면 DM은 인쇄만 하고 채택하지 않습니다(INSUFFICIENT_DATA) | 이번 측정 5.4 |
+
+- M-5 of 2026-11-04, verbatim: "M-5 = (가) MCS 포함 + DM 우위, 최소 500 원점, h>1은 α 0.05 [권고]". The criteria
+  note under it: "중첩 모형의 Clark–West는 결정표 문구에 없습니다."
+- M-2, verbatim: "M-2 = (가) 모든 비교 단측 0.10 [권고]"; M-11, verbatim: "M-11 = (가) 경계 구간 정의 승인, 경계는
+  채택하지 않음 [권고]", with criteria 6.2: "게이트 밖 비교(S-3, S-4, F-2, R-2)의 단측 p가 (0.10, 0.20]".
+- B-Q4 of 2026-11-11 (`docs/nautilus_bridge/OWNER_RULINGS_LOG.md`, section "결정 요청 P·A·B·C·D 묶음", answered
+  "전부승인"), the row verbatim:
+
+  | 번호 | 내용 | 권장 (원문) |
+  | --- | --- | --- |
+  | B-Q4 | 중첩 모형에 Clark–West 검정을 쓸지 | 기존 DM 검정으로 판정하고 Clark–West는 참고로만 인쇄. Clark–West는 실제 오차가 줄지 않아도 이겼다고 나올 수 있습니다(계산식을 읽고 판단, 실행은 안 함). |
+
+  The log's reading, verbatim: "예측 단위에서 Q4(DM으로 판정, Clark–West는 참고 줄)". So F-3's "DM 대신" is replaced
+  by B-Q4: a nested challenger is also decided by F-2.
+- M-14 (4.0 rule 6) for the holdout line, and M-21 for the package.
+
+### What it does
+
+`forecast_lines(*, y, challenger, incumbent, sessions, h, loss, nested=False, incumbent_label="incumbent")` returns a
+frozen `ForecastLines` with the F-2 line (`DmLine`), the Clark-West reference line when `nested=True`
+(`ClarkWestReference`), the holdout line and two notes; `lines()` prints them.
+
+| Rule | Computation |
+| --- | --- |
+| F-2 | losses `forecast_eval.LOSSES[loss](y, f)` for the registered loss, "qlike" or "mse" (criteria 3.2 item 3); `forecast_eval.dm_test(L_challenger, L_incumbent, h=h)` as is (HAC lag max(10, 2h), HLN factor, p from t(n − 1)). One-sided p = two-sided p / 2 when t < 0, else 1 − p / 2 (printed; it cannot be a win) |
+| F-7 (M-5) | `alpha_for(h)`: 0.10 at h = 1, 0.05 at h > 1. Fewer than `MIN_ORIGINS` = 500 origins: status `insufficient_data`, the line is printed with "[printed only: n origins, F-7 needs 500]" |
+| 6.2 (M-11) | `classify_dm`: win = t < 0 and one-sided p ≤ alpha; borderline = t < 0 and one-sided p in (0.10, 0.20]; otherwise not_won. Zero HAC variance or n ≤ 2h (no HLN factor): `not_run` with the reason |
+| F-3 under B-Q4 | with `nested=True`, `forecast_eval.cw_test(y, incumbent, challenger, h=h)` (squared error, one-sided normal p) is printed as "Clark-West vs … [reference only, B-Q4]" with the ruling's reason. It changes no status: the DM line is the same object value with or without it |
+| 4.0 rule 6 (M-14) | `check_sample_end` of the last session in `sessions` (the session on which each origin's target is realised) |
+
+New constants: `MIN_ORIGINS` 500, `ALPHA_LONG_H` 0.05 (both M-5), `LOSS_NAMES`; the alpha 0.10 and the borderline bound
+0.20 are `strategy_rules.ALPHA_ONE_SIDED` and `BORDERLINE_P_MAX`, not redefined.
+
+Printed form (the test's `vol_case()`: seeded synthetic returns, 600 origins, h = 1, QLIKE, nested declared; the
+dates are synthetic weekdays):
+
+```
+⑨-4/2/e forecast lines (qlike, h 1, alpha 0.10)
+holdout (M-14): sample ends 2017-04-20, on or before 2026-12-31
+F-2 vs incumbent [qlike, h 1]: DM t -16.8577, one-sided p 8.992e-53 (two-sided 1.798e-52; HAC lag 10, HLN 0.9992, t(599)), mean loss difference -0.444614 on 600 origins 2015-01-02..2017-04-20 -> win (win: t < 0 and p <= 0.10; borderline: p in (0.10, 0.20])
+Clark-West vs incumbent [reference only, B-Q4]: t +6.9515, one-sided p 1.807e-12 (HAC lag 10, 600 origins, squared error, challenger nests the incumbent); reference only (B-Q4): Clark-West can show a win when the squared error does not fall, so it is not used in the decision
+no outcome on these lines: strategy_outcome (⑨-4/2/c) does not read them, and the assembly of a forecast outcome from F-1 to F-9 is an owner question (⑨-4/2/e)
+not computed here: F-1 calibration, F-4 MCS set, F-5 Holm, F-6 economic non-inferiority, F-8 GW, F-9 registered variants
+```
+
+**Refused** (`AdoptionInputError`): a loss other than "qlike" or "mse" (tick loss is the quantile loss of R-2, the
+risk rules), a horizon that is not an integer ≥ 1 (booleans and floats included), `nested` that is not a boolean, an
+empty label, a target or forecast that is not a one-dimensional finite integer or float array of one value per
+session, sessions that are empty, not strictly increasing or `datetime`s, and for QLIKE a forecast ≤ 0 or a negative
+target. Nothing is trimmed or filled.
+
+### Readings (where the text needed one)
+
+- **Nested and F-3.** B-Q4 replaces F-3's "DM 대신": DM decides for every challenger. Whether a challenger nests the
+  incumbent is the caller's declaration (`nested`); the criteria do not say where a registration records it.
+- **The loss is the caller's forecasts through `forecast_eval`.** The registered loss names the function; the module
+  does not take loss arrays, so the loss function cannot differ from `forecast_eval`'s. Clark-West is squared-error
+  by construction, whatever the registered loss (printed as "squared error").
+- **One-sided p for t ≥ 0.** F-2 defines the one-sided p as half the two-sided p, which is the registered direction
+  only when t < 0. For t ≥ 0 the line prints 1 − p / 2 (the one-sided p in the registered direction); the status is
+  not_won either way.
+- **The holdout session.** The last loss is known when its target is realised (origin + h), so the holdout line reads
+  the realisation sessions the caller passes, not the origins.
+
+### Owner questions (⑨-4/2/e)
+
+1. Outcome. Criteria 4.1.2 adopts a forecast on "F-1 그리고 F-2(또는 F-3) 그리고 F-4 그리고 F-6 그리고 F-9", and 6.1
+   names KEEP for a lost F-2 or F-4. F-1, F-4, F-6 and F-9 are not computed yet, so this unit assembles no outcome
+   and `strategy_outcome` does not read these lines. Should a forecast outcome be assembled once those units exist
+   (a `forecast_outcome` like `strategy_outcome`), and should an `insufficient_data` F-2 line then give
+   INSUFFICIENT_DATA as F-7 says?
+2. The zone at h > 1. With alpha 0.05 (M-5), a one-sided p in (0.05, 0.10] is not a win and not in the 6.2 zone
+   (0.10, 0.20], so it is printed as not_won. Should the borderline zone at h > 1 be (0.05, 0.20] instead?
+3. Baselines. Criteria 4.0 rule 2 asks every challenger to beat its registered baseline (for forecasts SMA20, 2.3),
+   and F-2 names the incumbent only. This unit compares with the incumbent only (often the same SMA20). Should a
+   separate F-2 line against a registered baseline be required when it differs from the incumbent?
+4. Loss. Only QLIKE and MSE are taken (point forecasts). Is the tick loss for quantile forecasts left to the risk
+   rules (R-2), as here?
+5. Nesting. Where should a registration record that a challenger nests the incumbent (it only selects the Clark-West
+   reference line)?
+
+None of these changes a threshold, gate, verdict or ruling; each is a reading of text that does not say.
+
+### Imports and effects
+
+- At module level `core/adoption/forecast_rules.py` imports only `core.adoption.strategy_rules` (which imports
+  `validate` and `gate_stats`); an isolated `python -I` import loads no `core.quant.forecast_eval`, `config` or
+  `dotenv`.
+- `core.quant.forecast_eval` is imported inside `forecast_lines`. Its import reads the shipped FICC schema files
+  (`core/ficc/schemas/*.json`, read only) and loads no config or dotenv; after it, a run opens no file and makes no
+  network or process call (audit-hook test). Its functions are called, never edited or re-coded (no `newey_west` in
+  the module; a test checks it).
+
+### What changed in the earlier units' text
+
+- `strategy_rules.py` docstring: the forecast rules are no longer listed as a later unit (one sentence). Its code,
+  numbers and printed lines are unchanged. `core/adoption/__init__.py` lists the new module.
+- Test module: its docstring names ⑨-4/2/e, the package file list includes `forecast_rules.py`, and the class
+  `ForecastLinesF2` is added.
+
+### Verification (local, synthetic, Linux, Python 3.13)
+
+- `HOME=$(mktemp -d) python -B -m unittest tests.adoption_strategy_rules_acceptance tests.strategy_exposure_acceptance
+  tests.ar1_decay_acceptance`: **80 tests OK** (71 in the adoption module: 57 before and 14 in `ForecastLinesF2`, and
+  9 in the two harness users); the adoption module with `-W error::RuntimeWarning` OK.
+- **Hand-solved DM case.** d = 0, −1, 0, −1, … on 12 origins, h = 1 (MSE with y = 0, incumbent 1, challenger 1, 0,
+  …). Mean −1/2; lag-k autocovariance (12 − k)/12 × 1/4 × (−1)^k; with lag 10 and Bartlett weights 1 − k/11 the
+  weighted sum is (−110 + 90 − 72 + 56 − 42 + 30 − 20 + 12 − 6 + 2)/132 = −5/11, so the long-run variance is
+  1/4 × (1 − 10/11) = 1/44 and t = −1/2 √528; the HLN factor √(11/12) makes it −1/2 √484 = **−11 exactly**. The test
+  checks t = −11 (12 places), the HLN factor, p from t(11), and the status insufficient_data (12 < 500).
+- Other tests: equal to `forecast_eval.dm_test` on the same losses for h 1, 5, 21 and QLIKE and MSE; the direction
+  and the one-sided p both ways; `classify_dm` at 0.05, 0.10, 0.20 and just above, h 1, 5, 21, t = 0 and 499 / 500
+  origins; `forecast_lines` at 499 and 500 origins; a Clark-West case where the challenger's squared error rises (DM
+  t > 0, not_won) while Clark-West gives one-sided p 5e-9, and the DM line is the same with and without the
+  reference; Clark-West equal to `forecast_eval.cw_test`; not_run for zero variance and for n ≤ 2h; the holdout
+  line on both sides of 2027-01-01; pinned printed lines with no outcome words; 19 refused inputs; untouched inputs
+  and frozen results; the import set and the isolated import; no file, network or process events after
+  `forecast_eval` is loaded; docstrings mapped to F-2, F-7, 6.2, M-5, M-14 and B-Q4.
+- Mutation run (in place from a backup, restored and checked by SHA-256): 26 single-change mutants of the new
+  module (500 → 499, alpha 0.05 → 0.10, alpha by h, the origin bound `<=`, t > 0, p < alpha, the zone from alpha or
+  open at 0.20, the one-sided p undivided or always halved, the losses swapped or fixed to MSE, h = 1 or lag 0 in
+  `dm_test`, the Clark-West arguments swapped, Clark-West always printed, the origin count bypassed, the holdout on
+  the first session, QLIKE bounds, tick accepted, `nested` unchecked, boolean h accepted, a long array accepted,
+  the printed-only tag dropped): **26 of 26 killed**.
+
+Not verified here: the CI matrix (Windows, Python 3.10 to 3.12 and 3.14), any real forecast, target or loss, and
+the real rejection rate of the rule (criteria 5.4 measured it on synthetic losses). Nothing in the app, Lab or R3
+calls these functions yet. `tools.compliance.check` was not run and the source-review baseline was not refreshed
+(the main session does that once per bundle).
+
 ## CI and compliance
 
 - `.github/workflows/runtime-smoke.yml`: `core/adoption/**` and the test file appended to the pull-request paths
@@ -744,16 +893,20 @@ refusal turned into acceptance, and the warm-up check as `i < first`, `i - 1 <= 
   in this unit (the main session refreshes it once per bundle), so `tools.compliance.check --check` is expected to
   report the changed sources until then. No policy text changes: the module adds no data collection, storage,
   transfer or user-facing surface; calling it imports the harness, which loads `config` as the Lab does.
+- ⑨-4/2/e: no workflow change. The new tests are in the module CI already runs, and `core/adoption/**` covers
+  `forecast_rules.py`. FACTS gains a row for the forecast line. The source-review baseline is not refreshed in this
+  unit (the main session does it once per bundle). No policy text changes: the module adds no data collection,
+  storage, transfer or user-facing surface, and `forecast_eval` reads only its shipped schema files.
 
 ## Next units
 
 Outcome assembly is done (⑨-4/2/c, above), and so is the baseline P&L for SMA-200 and 60/40 (⑨-4/2/d, above;
 its owner questions are in that section). Owner questions from ⑨-4/2/c: the order of B-Q1 against B-Q3 and against
 a gate REVISE or INSUFFICIENT_DATA (steps 1a to 1c, 5 and 6), whether a lost or borderline S-4 with short power is
-KEEP rather than INSUFFICIENT_DATA, and whether a NOT_RUN S-3 or S-7 is INSUFFICIENT_DATA under 4.0 rule 5. Still
-to come: S-5/S-6 wrappers (until then an ADOPT does not cover them: its basis, `not_covered` and last line say so,
-and neither the ADOPT nor `replaces_incumbent` is actionable), forecast rules (B-Q4: decided by the existing DM
-test, Clark-West printed as a reference line only; roadmap ⑨-4/2/e), risk rules with the exact zero-violation LR,
+KEEP rather than INSUFFICIENT_DATA, and whether a NOT_RUN S-3 or S-7 is INSUFFICIENT_DATA under 4.0 rule 5. The
+forecast line F-2 is done (⑨-4/2/e, above; its owner questions are in that section). Still to come: S-5/S-6 wrappers (until then an ADOPT does not cover them: its basis, `not_covered` and last line say so,
+and neither the ADOPT nor `replaces_incumbent` is actionable), the other forecast rules (F-1, F-4 to F-6, F-9) and a
+forecast outcome (⑨-4/2/e owner question 1), risk rules with the exact zero-violation LR,
 D-4, and the registration loader (`docs/adoption/registrations/<card_id>.json`, M-15; B-Q5: all 12 items required,
 Claude drafts and the owner reviews and commits, R-FAM and L-FAM both written; it is also where a registration
 names its baselines, criteria 3.2 item 2). Connecting the outcome to the R3 recorder (an R-FAM count from the

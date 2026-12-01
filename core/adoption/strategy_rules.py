@@ -27,7 +27,8 @@ this module leave a case undecided it names no outcome (`NO_OUTCOME`, with the r
 What it does not do. It never re-decides the gate (S-1 is the caller's precondition and its verdict a caller
 input), reads no file, ledger, clock, environment or network, and imports only `core.quant.validate` and
 `core.quant.gate_stats` (never `core.quant.strategies`, `history` or `config`). S-5 and S-6 (tf_gov SPA and
-break-even), D-4 and the forecast, risk and data rules are later units. The SMA-200 and 60/40 baselines' own P&L is
+break-even), D-4 and the risk and data rules are later units; the forecast line F-2 is
+`core.adoption.forecast_rules` (⑨-4/2/e). The SMA-200 and 60/40 baselines' own P&L is
 `core.adoption.baselines` (⑨-4/2/d); S-4 here takes it as a series like any other registered baseline.
 
 Provisional (M-3). The second DSR is labelled provisional until the ⑨-3c report and ⑨-3d. The meaning of the

@@ -1,6 +1,7 @@
 """Synthetic acceptance for core/adoption/strategy_rules.py (roadmap ⑨-4/2/a; criteria 4.2.2 S-2, S-3, S-4, S-7;
 ⑨-4/2/b: R-FAM as the N_raw reading of record, owner ruling 7 of 2026-11-11) and core/adoption/baselines.py
-(⑨-4/2/d: the SMA-200 and 60/40 baselines of criteria 2.3, M-4, B-Q7).
+(⑨-4/2/d: the SMA-200 and 60/40 baselines of criteria 2.3, M-4, B-Q7) and core/adoption/forecast_rules.py (⑨-4/2/e:
+the F-2 Diebold-Mariano line of criteria 4.1.2 with F-7 and M-5, Clark-West printed for reference only, B-Q4).
 
 Every input is a seeded synthetic array built here. No ledger, card, register, price file, cache, configuration
 value, environment value, provider or network is used. Gate functions are called directly as the golden reference;
@@ -26,6 +27,7 @@ from unittest.mock import patch
 import numpy as np
 
 from core.adoption import baselines as BL
+from core.adoption import forecast_rules as FR
 from core.adoption import strategy_rules as S
 from core.quant import gate_stats as GS
 from core.quant import validate as V
@@ -34,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "core" / "adoption"
 MODULE = PACKAGE / "strategy_rules.py"
 BASELINES = PACKAGE / "baselines.py"
+FORECAST = PACKAGE / "forecast_rules.py"
 
 _RECORD = {"active": False, "thread": None, "events": []}
 _WATCHED = ("open", "socket.connect", "socket.getaddrinfo", "subprocess.Popen", "os.system", "os.listdir",
@@ -1532,7 +1535,8 @@ print(json.dumps({"loaded": loaded, "file": os.path.abspath(S.__file__)}))
             else:
                 self.assertEqual(mods, set())
         self.assertEqual(sorted(p.name for p in PACKAGE.glob("*.py")),
-                         ["__init__.py", "baselines.py", "strategy_rules.py"])   # baselines: ⑨-4/2/d
+                         ["__init__.py", "baselines.py", "forecast_rules.py",
+                          "strategy_rules.py"])   # baselines: ⑨-4/2/d; forecast_rules: ⑨-4/2/e
 
     def test_module_never_edits_or_monkeypatches_the_gate(self):
         tree = ast.parse(code_only(MODULE))
@@ -1594,6 +1598,251 @@ print(json.dumps({"loaded": loaded, "file": os.path.abspath(S.__file__)}))
             sources[rel + ":text"] = path.read_text(encoding="utf-8")
         self.assertEqual(GL.scan_forbidden(sources), [])
         self.assertTrue(GL.scan_forbidden({"control": "n_raw = len(h['revis' 'ions'])".replace("' '", "")}))
+
+
+# --------------------------------------------------------------------------- #
+# ⑨-4/2/e: F-2 Diebold-Mariano line, F-7, the 6.2 zone, Clark-West for reference (B-Q4)
+# --------------------------------------------------------------------------- #
+def alternating_mse(n, h=1):
+    """y = 0, incumbent 1, challenger 1, 0, 1, 0, ...: MSE losses 1 and 1, 0, 1, 0, ..., so d = 0, -1, 0, -1, ..."""
+    fc = np.array([1.0 if i % 2 == 0 else 0.0 for i in range(n)])
+    return dict(y=np.zeros(n), challenger=fc, incumbent=np.ones(n), sessions=sessions(n), h=h, loss="mse")
+
+
+def vol_case(n=600, seed=5, h=1, better=True):
+    rng = np.random.default_rng(seed)
+    r = rng.standard_normal(n + h) * 0.01
+    y = np.array([float(np.sum(r[i + 1:i + 1 + h] ** 2)) for i in range(n)])
+    inc = np.full(n, 1e-4 * h)
+    ch = 0.5 * inc + 0.5 * y + 1e-6 if better else inc * np.exp(rng.standard_normal(n) * 0.3)
+    return dict(y=y, challenger=ch, incumbent=inc, sessions=sessions(n), h=h, loss="qlike")
+
+
+class ForecastLinesF2(unittest.TestCase):
+    def test_hand_solved_dm_case(self):
+        # d_t = 0, -1, 0, -1, ... on n = 12 origins, h = 1. Mean m = -1/2; deviations +-1/2, so the sample
+        # autocovariance at lag k is (12 - k)/12 x 1/4 x (-1)^k. HAC lag max(10, 2) = 10, Bartlett weights 1 - k/11:
+        # sum_{k=1..10} (1 - k/11)(12 - k)/12 (-1)^k = (-110 + 90 - 72 + 56 - 42 + 30 - 20 + 12 - 6 + 2)/132 = -5/11,
+        # so the long-run variance is 1/4 (1 + 2(-5/11)) = 1/44 and t = m / sqrt(S/n) = -1/2 sqrt(528).
+        # HLN factor at h = 1: sqrt((n + 1 - 2)/n) = sqrt(11/12), so t = -1/2 sqrt(528 x 11/12) = -1/2 sqrt(484) = -11.
+        # Two-sided p from t(11); one-sided p is half of it. 12 origins < 500: insufficient_data (F-7).
+        from scipy import stats as sps
+        out = FR.forecast_lines(**alternating_mse(12))
+        dm = out.dm
+        self.assertAlmostEqual(dm.t, -11.0, places=12)
+        self.assertAlmostEqual(dm.hln, math.sqrt(11 / 12), places=15)
+        self.assertEqual((dm.n, dm.lag, dm.mean_diff), (12, 10, -0.5))
+        self.assertAlmostEqual(dm.p_two, 2 * sps.t.sf(11.0, 11), places=15)
+        self.assertAlmostEqual(dm.p_one, sps.t.sf(11.0, 11), places=15)
+        self.assertEqual(dm.status, "insufficient_data")
+        self.assertIn("[printed only: 12 origins, F-7 needs 500]", dm.line())
+
+    def test_equal_to_forecast_eval_directly(self):
+        from core.quant import forecast_eval as FE
+        for h, loss in ((1, "qlike"), (5, "qlike"), (1, "mse"), (21, "mse")):
+            case = vol_case(h=h)
+            case["loss"] = loss
+            dm = FR.forecast_lines(**case).dm
+            ref = FE.dm_test(FE.LOSSES[loss](case["y"], case["challenger"]),
+                             FE.LOSSES[loss](case["y"], case["incumbent"]), h=h)
+            with self.subTest(h=h, loss=loss):
+                self.assertEqual((dm.t, dm.p_two, dm.n, dm.lag, dm.hln, dm.mean_diff),
+                                 (ref["t"], ref["p"], ref["n"], ref["lag"], ref["hln"], ref["mean_diff"]))
+                self.assertEqual(dm.lag, max(10, 2 * h))
+                self.assertEqual(dm.alpha, 0.10 if h == 1 else 0.05)
+
+    def test_direction_and_one_sided_p(self):
+        good = FR.forecast_lines(**vol_case()).dm
+        self.assertLess(good.t, 0)
+        self.assertEqual(good.status, "win")
+        self.assertAlmostEqual(good.p_one, good.p_two / 2, places=15)
+        swapped = vol_case()
+        swapped["challenger"], swapped["incumbent"] = swapped["incumbent"], swapped["challenger"]
+        bad = FR.forecast_lines(**swapped).dm
+        self.assertGreater(bad.t, 0)
+        self.assertEqual(bad.status, "not_won")
+        self.assertAlmostEqual(bad.p_one, 1 - bad.p_two / 2, places=15)
+
+    def test_classify_boundaries(self):
+        c = FR.classify_dm
+        self.assertEqual(c(-1.0, 0.10, h=1, n=500), "win")
+        self.assertEqual(c(-1.0, 0.1000001, h=1, n=500), "borderline")
+        self.assertEqual(c(-1.0, 0.20, h=1, n=500), "borderline")
+        self.assertEqual(c(-1.0, 0.2000001, h=1, n=500), "not_won")
+        self.assertEqual(c(-1.0, 0.05, h=5, n=500), "win")
+        self.assertEqual(c(-1.0, 0.0500001, h=5, n=500), "not_won")         # (0.05, 0.10] at h > 1: owner question 2
+        self.assertEqual(c(-1.0, 0.10, h=21, n=500), "not_won")
+        self.assertEqual(c(-1.0, 0.15, h=21, n=500), "borderline")
+        self.assertEqual(c(0.0, 0.01, h=1, n=500), "not_won")               # t < 0 is required
+        self.assertEqual(c(-5.0, 0.0, h=1, n=499), "insufficient_data")     # F-7 first
+        self.assertEqual(FR.alpha_for(1), 0.10)
+        self.assertEqual([FR.alpha_for(h) for h in (2, 5, 21)], [0.05, 0.05, 0.05])
+        for bad in ((float("nan"), 0.1), (-1.0, float("nan")), (-1.0, 1.5), (-1.0, -0.1)):
+            with self.subTest(bad=bad), self.assertRaises(S.AdoptionInputError):
+                c(bad[0], bad[1], h=1, n=500)
+
+    def test_min_origins_boundary(self):
+        self.assertEqual(FR.forecast_lines(**vol_case(n=499)).dm.status, "insufficient_data")
+        self.assertEqual(FR.forecast_lines(**vol_case(n=500)).dm.status, "win")
+        self.assertEqual(FR.MIN_ORIGINS, 500)
+
+    def test_clark_west_is_reference_only(self):
+        rng = np.random.default_rng(8)
+        n = 800
+        y = rng.standard_normal(n)
+        inc = np.zeros(n)
+        # challenger = 0.1 y + 0.5 noise: E(y - f)^2 = 0.81 + 0.25 > 1 = the incumbent's, so the squared error rises
+        # (DM: not won), while the Clark-West adjusted differential 2 y f has mean 0.2 > 0 (it would call a win)
+        ch = 0.1 * y + 0.5 * rng.standard_normal(n)
+        case = dict(y=y, challenger=ch, incumbent=inc, sessions=sessions(n), h=1, loss="mse")
+        plain = FR.forecast_lines(**case)
+        nested = FR.forecast_lines(**case, nested=True)
+        self.assertIsNone(plain.cw)
+        self.assertEqual(nested.dm, plain.dm)
+        self.assertEqual(nested.dm.status, "not_won")
+        self.assertLess(nested.cw.p_one, 0.10)                              # would be a win if it decided
+        self.assertTrue(nested.cw.printed_only)
+        from core.quant import forecast_eval as FE
+        ref = FE.cw_test(y, inc, ch, h=1)
+        self.assertEqual((nested.cw.t, nested.cw.p_one, nested.cw.n, nested.cw.lag),
+                         (ref["t"], ref["p"], ref["n"], ref["lag"]))
+        line = nested.cw.line()
+        self.assertIn("[reference only, B-Q4]", line)
+        self.assertIn("not used in the decision", line)
+        self.assertNotIn("win", line.replace("show a win", ""))
+        self.assertEqual(len(nested.lines()), len(plain.lines()) + 1)
+
+    def test_not_run_and_holdout(self):
+        flat = dict(y=np.zeros(600), challenger=np.ones(600), incumbent=np.ones(600), sessions=sessions(600), h=1,
+                    loss="mse")
+        dm = FR.forecast_lines(**flat).dm
+        self.assertEqual(dm.status, "not_run")
+        self.assertIn("NOT_RUN", dm.line())
+        short = FR.forecast_lines(**alternating_mse(4, h=2)).dm
+        self.assertEqual(short.status, "not_run")
+        before = FR.forecast_lines(**vol_case()).sample_end
+        self.assertFalse(before.holdout_touched)
+        late = vol_case()
+        late["sessions"] = sessions(600, start=date(2025, 1, 2))
+        end = FR.forecast_lines(**late).sample_end
+        self.assertTrue(end.holdout_touched)
+        self.assertIn("HOLDOUT_TOUCHED", FR.forecast_lines(**late).lines()[1])
+
+    def test_printed_lines(self):
+        out = FR.forecast_lines(**vol_case(), nested=True)
+        lines = out.lines()
+        self.assertEqual(lines[0], "⑨-4/2/e forecast lines (qlike, h 1, alpha 0.10)")
+        self.assertTrue(lines[2].startswith("F-2 vs incumbent [qlike, h 1]: DM t "))
+        self.assertIn("-> win (win: t < 0 and p <= 0.10; borderline: p in (0.10, 0.20])", lines[2])
+        self.assertTrue(lines[3].startswith("Clark-West vs incumbent [reference only, B-Q4]"))
+        self.assertIn("no outcome on these lines", lines[4])
+        self.assertIn("F-4 MCS set", lines[5])
+        for word in ("ADOPT", "KEEP", "REJECT", "REVISE"):
+            self.assertFalse(any(word in line for line in lines), word)
+
+    def test_refused_inputs(self):
+        base = vol_case()
+        cases = {
+            "loss tick": dict(loss="tick"), "loss empty": dict(loss=" "), "loss number": dict(loss=1),
+            "h zero": dict(h=0), "h bool": dict(h=True), "h float": dict(h=1.0),
+            "nested string": dict(nested="yes"), "nested int": dict(nested=1),
+            "label empty": dict(incumbent_label=""),
+            "y short": dict(y=base["y"][:-1]), "challenger long": dict(challenger=np.append(base["challenger"], 1.0)),
+            "incumbent 2d": dict(incumbent=base["incumbent"].reshape(-1, 1)),
+            "nan target": dict(y=np.where(np.arange(600) == 3, np.nan, base["y"])),
+            "string forecast": dict(challenger=base["challenger"].astype(str)),
+            "qlike zero forecast": dict(challenger=np.where(np.arange(600) == 0, 0.0, base["challenger"])),
+            "qlike negative target": dict(y=-base["y"]),
+            "unordered sessions": dict(sessions=tuple(reversed(base["sessions"]))),
+            "datetime session": dict(sessions=(datetime(2015, 1, 2),) + base["sessions"][1:]),
+            "no sessions": dict(y=[], challenger=[], incumbent=[], sessions=()),
+        }
+        for name, change in cases.items():
+            with self.subTest(case=name), self.assertRaises(S.AdoptionInputError):
+                FR.forecast_lines(**{**base, **change})
+        mse = {**base, "loss": "mse", "y": -base["y"], "challenger": -base["challenger"]}
+        self.assertEqual(FR.forecast_lines(**mse).dm.loss, "mse")              # MSE takes any finite values
+
+    def test_inputs_untouched_and_results_frozen(self):
+        case = vol_case()
+        copies = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in case.items()}
+        out = FR.forecast_lines(**case, nested=True)
+        for k, v in case.items():
+            if isinstance(v, np.ndarray):
+                self.assertTrue(np.array_equal(v, copies[k]), k)
+        for obj in (out, out.dm, out.cw):
+            with self.assertRaises(FrozenInstanceError):
+                obj.status = "win" if obj is not out else None
+
+    def test_import_is_narrow_and_forecast_eval_only_called(self):
+        tree = ast.parse(FORECAST.read_text(encoding="utf-8"))
+        top = {n.module for n in tree.body if isinstance(n, ast.ImportFrom)}
+        top |= {a.name for n in tree.body if isinstance(n, ast.Import) for a in n.names}
+        self.assertEqual(top, {"__future__", "math", "collections.abc", "dataclasses", "datetime", "types", "typing",
+                               "numpy", "core.adoption.strategy_rules"})
+        nested = [(f.name, n.module, tuple(a.name for a in n.names)) for f in ast.walk(tree)
+                  if isinstance(f, ast.FunctionDef) for n in ast.walk(f) if isinstance(n, (ast.Import, ast.ImportFrom))]
+        self.assertEqual(nested, [("forecast_lines", "core.quant", ("forecast_eval",))])
+        text = code_only(FORECAST)
+        for call in ("FE.dm_test(", "FE.cw_test(", "FE.LOSSES[", "check_sample_end("):
+            self.assertIn(call, text)
+        code = ast.parse(text)
+        bad = [ast.unparse(t) for node in ast.walk(code) if isinstance(node, (ast.Assign, ast.AugAssign))
+               for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
+               for sub in ast.walk(t) if isinstance(sub, (ast.Attribute, ast.Subscript))
+               and re.search(r"\b(FE|S|V|GS)\b", ast.unparse(sub.value))]
+        self.assertEqual(bad, [])
+        self.assertNotIn("newey_west", text)                     # the HAC and HLN are forecast_eval's, not re-coded
+
+    def test_isolated_import_loads_no_forecast_eval_config_or_env(self):
+        script = r'''
+import json, os, sys
+root = sys.argv[1]
+def guard(event, args):
+    if event in ("socket.connect", "socket.getaddrinfo"):
+        raise PermissionError("network refused")
+    if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
+        path = os.path.abspath(os.fsdecode(args[0])).replace("\\", "/")
+        if "asset_expansion/cache" in path or any(p.startswith(".env") for p in path.split("/")):
+            raise PermissionError("protected path refused")
+sys.addaudithook(guard)
+sys.path.insert(0, root)
+import core.adoption.forecast_rules as F
+loaded = sorted(m for m in sys.modules if m in ("config", "dotenv") or m == "core" or m.startswith("core."))
+print(json.dumps({"loaded": loaded, "file": os.path.abspath(F.__file__)}))
+'''
+        proc = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(ROOT)], capture_output=True, text=True,
+                              timeout=180, cwd=str(ROOT))
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(Path(out["file"]).resolve(), FORECAST.resolve())
+        self.assertEqual(set(out["loaded"]), {"core", "core.quant", "core.quant.validate", "core.quant.gate_stats",
+                                              "core.adoption", "core.adoption.strategy_rules",
+                                              "core.adoption.forecast_rules"})
+
+    def test_no_file_network_or_process_events_after_import(self):
+        from core.quant import forecast_eval as FE   # imported first: it reads its shipped schemas once
+        case = vol_case()
+        _RECORD.update(active=True, thread=threading.get_ident(), events=[])
+        try:
+            FR.forecast_lines(**case, nested=True)
+        finally:
+            _RECORD["active"] = False
+        self.assertEqual(_RECORD["events"], [])
+        self.assertIs(FE.dm_test, FE.dm_test)
+
+    def test_docstrings_map_to_criteria_and_rulings(self):
+        want = {"forecast_lines": ("F-2", "M-5", "B-Q4", "M-14"), "classify_dm": ("F-2", "F-7", "6.2"),
+                "alpha_for": ("F-7", "M-5")}
+        public = {n for n in dir(FR) if callable(getattr(FR, n)) and not n.startswith("_")
+                  and getattr(getattr(FR, n), "__module__", "") == FR.__name__ and not isinstance(getattr(FR, n), type)}
+        self.assertEqual(public, set(want))
+        for name, tokens in want.items():
+            for token in tokens:
+                with self.subTest(function=name, token=token):
+                    self.assertIn(token, getattr(FR, name).__doc__ or "")
+        for token in ("MODEL_ADOPTION_CRITERIA_DRAFT_2026-11-04.md", "M-21", "B-Q4", "M-5", "4.1.2"):
+            self.assertIn(token, FR.__doc__)
 
 
 if __name__ == "__main__":

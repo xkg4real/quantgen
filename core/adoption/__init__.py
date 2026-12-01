@@ -10,6 +10,9 @@ Units so far:
   2027-01-01 holdout guard, as pure functions with no outcome label.
 - `baselines` (⑨-4/2/d): the daily P&L of the SMA-200 and 60/40 baselines of criteria 2.3 (M-4, B-Q7) on the
   challenger's sessions, for S-4; it calls the frozen `core.quant.strategies` only when a baseline is computed.
+- `forecast_rules` (⑨-4/2/e): the forecast line F-2 (Diebold-Mariano against the incumbent, criteria 4.1.2 with F-7
+  and M-5), the 6.2 zone and the holdout line, with Clark-West printed for reference only (B-Q4); it calls
+  `core.quant.forecast_eval` only when the lines are computed, and names no outcome.
 
 Nothing is imported here, so importing the package loads no numerical code.
 """
