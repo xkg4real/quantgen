@@ -27,7 +27,7 @@ from core.didm.entities.linker import Linker
 from core.didm.llm import cutoffs
 from core.didm.llm import scorer as sc
 from core.didm.llm.judgement import JudgementError, ScoreRequest, validate_request
-from core.didm.llm.schema import MarketConfirmation, ScoreRecord
+from core.didm.llm.schema import MarketConfirmation, ScoreRecord, TargetKind
 from core.didm.models import confirmation, confirmation_log
 
 
@@ -55,16 +55,25 @@ class Stages:
     rejected_requests: dict[str, int] | None = None      # fixed reason -> count (text too long, not valid text ...)
 
 
+@dataclass(frozen=True)
+class _KnownTarget:
+    """The target of an article that states it (a filing's filer): the same shape as a linker's link."""
+    entity_id: str
+    target_kind: TargetKind
+    mention_score: int = 100         # the filer is the subject (PREREG_V0 4 rule value for a title mention)
+
+
 def record_id(article_id: str, entity_id: str) -> str:
     return f"{article_id}/{entity_id}"
 
 
-def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Sequence[datetime],
+def run(articles: Sequence, *, linker: Linker | None, scorer: sc.Scorer, decisions: Sequence[datetime],
         weights: cred.Weights = cred.PLACEHOLDER, source_id: str = "synthetic-newsroom",
         event_key: events.EventKeyConfig | None = None, calibration=None,
         cluster_candidates: str = "all", rules: filing_rules.FilingRules = filing_rules.DEFAULT) -> Stages:
     """``articles`` need: article_id, received_at, published_at, title, body, source_tier, stance, official;
-    optional: ``origin_id`` (its own origin, no text clustering), ``language`` ("en" by default),
+    optional: ``entity_id`` (the article states its target, as a filing does: no linking; ``linker`` may then
+    be None), ``origin_id`` (its own origin, no text clustering), ``language`` ("en" by default),
     ``amendment`` (an amended filing) and ``item_rows`` (several items in one filing); the last two are read
     according to ``rules`` (core/didm/credibility/filing_rules.py; the default changes nothing).
     ``body`` is handed to the scorer in memory and is not kept in anything this function returns.
@@ -109,7 +118,14 @@ def run(articles: Sequence, *, linker: Linker, scorer: sc.Scorer, decisions: Seq
     rejected_requests: dict[str, int] = {}
     unlinked = 0
     for a in ordered:
-        links = linker.link(article_id=a.article_id, as_of=a.received_at.date(), title=a.title, body=a.body)
+        known = getattr(a, "entity_id", None)
+        if known is not None:
+            # a filing names its filer: the target is the filer, whatever names the title or the text contains
+            links = (_KnownTarget(known, TargetKind(getattr(a, "target_kind", "firm"))),)
+        else:
+            if linker is None:
+                raise PipelineError("an article without entity_id needs a linker")
+            links = linker.link(article_id=a.article_id, as_of=a.received_at.date(), title=a.title, body=a.body)
         unlinked += not links
         for link in links:
             try:                                   # the request rules apply here too (text limits, valid text)
