@@ -74,6 +74,12 @@ Follow-up: the [detached outage writer](R3_DETACHED_OUTAGE_2026-11-14.md) suppli
 an explicit-path callback. Its availability does not complete production wiring,
 outage reporting, sync-folder screening or the UI notice.
 
+Follow-up: the [payload check](R3_DETACHED_PAYLOAD_2026-12-01.md) adds an
+optional `payload_check` keyword, off by default. Left off, recording is
+unchanged; with it, a payload with a named semantic problem is refused like any
+other contract violation. The Lab adapter and the owner questions listed there
+remain open.
+
 No real ledger, protected cache, provider API, frozen study or owner-PC resource
 was accessed by these tests. Windows E and Pilot evidence remain separate; this
 change does not close Step 10, authorize F/main research integration or approve

@@ -11,7 +11,14 @@ Public hooks contain Exception and disable the recorder after the first error.
 BaseException is deliberately not caught. Their boolean result is diagnostic;
 the strategy's control flow must never depend on it. One instance belongs to one
 run and one calling thread. Different instances coordinate through the store.
+
+An optional injected ``payload_check`` (for example
+``run_registry_payload.check_event``) sees each caller-supplied event before
+its append. Without it nothing changes; a payload it finds no problem in is
+recorded exactly as without it. A named problem refuses that append like any
+other contract violation. Recorder-built events of ``finish`` are not checked.
 """
+import copy
 from datetime import datetime, timedelta, timezone
 import math
 import re
@@ -93,10 +100,16 @@ class DetachedRecorder:
     ``outage_sink(dict)`` is required; it must supply the durable outage writer
     in a future adapter. This class reports a sink failure in ``outage_error``.
     No sink is silently replaced with a default filesystem destination.
+
+    ``payload_check(event, *, prior)`` is optional and off by default. It gets
+    copies of the event about to be appended and of this run's earlier appended
+    events, and returns a sequence of named problems. A nonempty result refuses
+    the append (the hook is contained and the outage sink is called) and is kept
+    in ``payload_problems``. Its run time counts toward the hook's budget.
     """
 
     def __init__(self, *, in_run_store, after_run_store, clock, monotonic, token_source,
-                 outage_sink, writer):
+                 outage_sink, writer, payload_check=None):
         if (type(in_run_store) is not SingleSegmentStore
                 or type(after_run_store) is not SingleSegmentStore
                 or in_run_store.path != after_run_store.path
@@ -107,6 +120,11 @@ class DetachedRecorder:
             raise RecorderError("Clocks, token source and outage sink are required")
         if type(writer) is not str or not writer:
             raise RecorderError("Supply the actual writer identity")
+        if payload_check is not None and not callable(payload_check):
+            raise RecorderError("payload_check must be callable or None")
+        self._payload_check = payload_check
+        self._written = []
+        self._payload_problems = ()
         self._in_store, self._after_store = in_run_store, after_run_store
         self._clock, self._token, self._outage_sink = clock, token_source, outage_sink
         self._monotonic = monotonic
@@ -142,6 +160,11 @@ class DetachedRecorder:
     @property
     def outage_error(self):
         return None if self._outage_error is None else dict(self._outage_error)
+
+    @property
+    def payload_problems(self):
+        """Problems of the payload check that refused an append, else ()."""
+        return self._payload_problems
 
     def _now(self):
         at = self._clock()
@@ -192,7 +215,15 @@ class DetachedRecorder:
         self._last_tick = tick
         return tick
 
-    def _emit(self, kind, payload, *, inside, at=None, candidate_id=None):
+    def _check_payload(self, event):
+        found = tuple(self._payload_check(copy.deepcopy(event),
+                                          prior=copy.deepcopy(tuple(self._written))))
+        if found:
+            self._payload_problems = found
+            codes = sorted({str(getattr(p, "code", p)) for p in found})
+            raise RecorderError("Payload check: " + ", ".join(codes))
+
+    def _emit(self, kind, payload, *, inside, at=None, candidate_id=None, check=True):
         _payload(payload)
         at = self._now() if at is None else at
         event = dict(payload, schema=codec.SCHEMA, event=kind,
@@ -201,6 +232,9 @@ class DetachedRecorder:
         # Copy and normalise before a sink can retain or change the input.
         event = codec.decode_event_line(codec.encode_event_line(event))
         del event["row_md5"], event["prev_row_md5"]
+        if self._payload_check is not None and check:
+            self._check_payload(event)
+        kept = copy.deepcopy(event) if self._payload_check is not None else None
         store = self._in_store if inside else self._after_store
         if not 0 <= store.lock_timeout <= (2 if inside else 10):
             raise RecorderError("Store lock budget changed")
@@ -208,6 +242,8 @@ class DetachedRecorder:
         if remaining < 0:
             raise RecorderError("Hook lock-acquisition budget exhausted")
         store.append(event, lock_timeout=min(store.lock_timeout, remaining))
+        if kept is not None:
+            self._written.append(kept)
 
     def started(self, payload):
         def action():
@@ -326,7 +362,8 @@ class DetachedRecorder:
             if error is not None:
                 self._run_error = _error(error)
             if not self._post_written:
-                self._emit("PROGRESS", {"stage": self._stage, "displayed": False}, inside=False)
+                self._emit("PROGRESS", {"stage": self._stage, "displayed": False}, inside=False,
+                           check=False)
                 self._post_written = True
             status = ("ABORTED" if aborted else "COMPLETED" if self._displayed and self._run_error is None
                       else "FAILED_AFTER_STATS" if _RANK[self._stage] >= _PNL
@@ -342,6 +379,7 @@ class DetachedRecorder:
             self._emit("FINISHED", {"status": status, "stage_reached": self._stage,
                        "error": self._run_error, "displayed": self._displayed,
                        "duration_s": (at - self._start_at).total_seconds(),
-                       "class_summary": summary, "recorder_errors": list(self.errors)}, inside=False, at=at)
+                       "class_summary": summary, "recorder_errors": list(self.errors)}, inside=False, at=at,
+                       check=False)
             self._state = "FINISHED"
         return self._guard("finish", action)
