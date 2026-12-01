@@ -1,3 +1,20 @@
+## 2026-12-01 20:40 KST 추가 — 통합 ② 검토 결과와 ②+③ 합침 (이 블록이 우선)
+
+- 통합 ② 검토: 막는 것 1(CI `-v`, 메인 고침 `8fff491`), major 6(링커 겹치는 별칭 오연결, 확인 기록 저장 O(N²) 잠금, Stage 1 ECE 관문이 완벽 보정 채점기도 대부분 떨어뜨림, 표본에 terms guard 없음(③에서 고침), 홈 진단 표가 프록시와 집 DNS 실패를 구분 못함, Windows에서 시험 파일 잠김), minor 약 25, 반박된 것 8. 전문: 메인 스크래치 `integ2_review.json`(요약은 PR 본문에).
+- 배분: DIDM_DEV → INTEG-FIX/didm 9건, DATA_SOURCE → INTEG-FIX/ds 약 20건(⑨-4/2/e 수정 다음, DS-16 전), OS → INTEG-FIX/os 3건(dryrun 전). 메인 → 결제 설계 문서 P1·P2·P4와 KRX Open API 약관 표기(`d37cc23`).
+- 환경: 소유자 Default에 www.nyse.com, ir.theice.com, global.krx.co.kr, data.gdeltproject.org 추가(DS-16 공식 휴장표 대조, DS-12 GKG 테마 이름 대조).
+- ⑨-4/2/e(DATA_SOURCE `7fcaeb5`) 독립 검토: minor 2·nit 2(비유한 DM이 원점 수 검사보다 먼저 not_run, 인쇄 줄의 날짜가 실현 세션) — DATA_SOURCE가 고치는 중.
+
+### 소유자 질문 (새로, 24시간 밖)
+
+| ID | 내용 | 근거 |
+|---|---|---|
+| OA-69 | ⑨-4/2/e 예측 규칙 줄 5가지: 예측 결과 조립을 만들지 / h>1에서 단측 p 0.05~0.10을 경계로 볼지 / SMA20 기준 대비 F-2 줄 필요 여부 / 손실은 qlike·mse만 / 중첩 선언을 등록 어디에 | r94e `docs/product/ADOPTION_STRATEGY_CHECKS_2026-11-10.md` ⑨-4/2/e 절 |
+| OA-70 | KRX Open API를 판매판(commercial 프로필)에서 쓸 수 있는지 — 약관이 비상업·제3자 제공 금지로 읽힘(지금 routes.json commercial에 `local_key`로 남아 있음) | `docs/commercial/GATEWAY_DESIGN.md` 공급원 표, SAMPLE_EXPANSION 9절 |
+| OA-71 | DS-16 과거 휴장표(미국 2015~2024, 한국 2015~2025) 후보 확인·서명(`tools/sign_calendars.py`) — Stage 2 재현 전 | DS-16 브랜치(예정) |
+
+---
+
 ## 2026-12-01 19:55 KST 추가 — 메인 연구 단위 재구현, DIDM_DEV·DATA_SOURCE 보고 (이 블록이 우선)
 
 | 세션 | 일 | 브랜치 @ 커밋 | 메인 확인 | 어디로 |
