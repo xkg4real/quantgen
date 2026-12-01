@@ -337,6 +337,66 @@ class ReportTool(unittest.TestCase):
         self.assertIn('"theta_h0"', text)
 
 
+class AttemptTwoDraft(unittest.TestCase):
+    """DIDM-4/c: the draft grid is a file to review. It is not registered and nothing runs it."""
+
+    def test_the_draft_is_valid_and_says_what_it_is(self):
+        from core.didm.sim import power_v0_1_draft as draft
+        self.assertIn("not registered, not run", draft.DRAFT_STATUS)
+        self.assertIn("NOT REGISTERED, NOT RUN", draft.__doc__)
+        labels = [label for label, _ in draft.GRID_V0_1_DRAFT]
+        keys = [label.split()[0] for label in labels]
+        self.assertEqual(len(set(keys)), len(keys))
+        self.assertFalse(set(keys) & {power.cell_key(label) for label, _ in power.GRID_V0})   # no letter reused
+        for label, params in draft.GRID_V0_1_DRAFT:
+            self.assertIsInstance(params, dgp.Params, label)                   # the simulator accepts every cell
+            self.assertEqual(params.n_dates, power.PLANNED_DATES, label)
+        rates = {params.event_rate for _, params in draft.GRID_V0_1_DRAFT}
+        self.assertEqual(rates, {0.07, 0.04, 0.02, 0.016})
+        information = {params.direction_concentration for _, params in draft.GRID_V0_1_DRAFT}
+        self.assertEqual(information, set(draft.INFORMATION.values()))
+        for rate in (0.04, 0.02):                                              # the two axes are crossed in full
+            got = {params.direction_concentration for _, params in draft.GRID_V0_1_DRAFT
+                   if params.event_rate == rate and params.n_units == draft.CANDIDATE_UNITS and params.overconfidence == 1.0}
+            self.assertEqual(got, set(draft.INFORMATION.values()), rate)
+        self.assertEqual(draft.SENSITIVITY_ONLY_DRAFT, ("V",))
+        self.assertIn("<date>", draft.ATTEMPT_2_LINE_TEMPLATE)                 # a template, not a record
+
+    def test_the_information_axis_is_what_the_text_says(self):
+        from core.didm.sim import power_v0_1_draft as draft
+        rng = np.random.default_rng(11)
+        rms = {}
+        for name, concentration in draft.INFORMATION.items():
+            p = rng.dirichlet(concentration, size=200_000)
+            rms[name] = float(np.sqrt(((p[:, 0] - p[:, 1]) ** 2).mean()))
+        self.assertAlmostEqual(rms["full"], 0.566, delta=0.01)
+        self.assertAlmostEqual(rms["medium"] / rms["full"], 0.64, delta=0.02)
+        self.assertAlmostEqual(rms["low"] / rms["full"], 0.39, delta=0.02)
+
+    def test_the_registered_grid_and_the_attempt_record_are_untouched(self):
+        self.assertEqual(len(power.ATTEMPTS), 1)
+        self.assertTrue(power.ATTEMPTS[0].startswith("attempt 1 (2026-11-24)"))
+        self.assertEqual([power.cell_key(label) for label, _ in power.GRID_V0], list("ABCDEFGHIJ"))
+        self.assertEqual((power.PLANNED_UNITS, power.RATE_POOLED, power.REPORT_SEED), (200, 0.07, 20261124))
+
+    def test_nothing_imports_the_draft(self):
+        """The report tool and the rest of the code cannot run the draft by accident."""
+        users = []
+        for folder in ("core", "tools"):
+            for path in (ROOT / folder).rglob("*.py"):
+                if "asset_expansion" in path.parts or path.name == "power_v0_1_draft.py":
+                    continue
+                if "power_v0_1_draft" in path.read_text(encoding="utf-8", errors="ignore"):
+                    users.append(path.relative_to(ROOT).as_posix())
+        self.assertEqual(users, [])
+        doc = (ROOT / "docs/didm/STAGE0_ATTEMPT2_GRID_DRAFT.md").read_text(encoding="utf-8")
+        self.assertTrue(doc.splitlines()[0].startswith("# 초안"))
+        self.assertIn("실행하지 않았습니다", doc)
+        from core.didm.sim import power_v0_1_draft as draft
+        for label, _ in draft.GRID_V0_1_DRAFT:
+            self.assertIn(f"| {label.split()[0]} |", doc, label)                # every cell is in the document's table
+
+
 class Boundaries(unittest.TestCase):
     FILES = ("core/didm/models/lp.py", "core/didm/models/har_x.py", "core/didm/sim/dgp.py",
              "core/didm/sim/recovery.py", "core/didm/sim/power.py", "tools/didm/stage0_report.py")
