@@ -1,4 +1,5 @@
 """Owner D11-D15: US session boundaries, bounded ranks, frozen exports and score lifecycle; offline."""
+from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime, timezone, timedelta
 import json
@@ -14,12 +15,19 @@ from core.market import rankings as R
 from core.market.qscore_rankings import ScoreCache, CANDIDATES
 
 
-class ScoreV2Tests(unittest.TestCase):
-    def test_domestic_v01_numerical_results_are_preserved(self):
+class VersionedScoreTests(unittest.TestCase):
+    def test_current_results_are_v03_and_saved_v02_scores_are_preserved(self):
         for trend, expected in ((.001, 71.57), (-.001, 50.34), (.0001, 63.59)):
             result = compute_q_score(fixture(trend=trend), now=NOW)
-            self.assertEqual(result['score'], expected)
-            self.assertEqual(result['methodology'], 'Q-SCORE v0.2')
+            from core.research.qscore_display import display_score
+            self.assertEqual(result['methodology'], 'Q-SCORE v0.3')
+            self.assertIsNotNone(display_score(result))
+            self.assertAlmostEqual(result['score'], sum(part['score'] * part['weight']
+                for part in result['components'].values() if part['status'] == 'ready'), places=2)
+            saved = dict(status='ready', score=expected, stars=min(5, 1 + int(expected // 20)),
+                         methodology='Q-SCORE v0.2')
+            self.assertEqual(display_score(saved)['score'], expected)
+            self.assertEqual(display_score(saved)['methodology'], 'Q-SCORE v0.2')
 
     def test_us_uses_new_york_session_not_korean_next_day(self):
         base = snapshot()
@@ -56,12 +64,14 @@ class ScoreV2Tests(unittest.TestCase):
         self.assertEqual(len(calls), count + 1)
 
     def test_ranking_retains_missing_and_zero_with_missing_last(self):
-        records = [R.QuoteRecord(m, 100, 1, 1, 10, 10, None, 'KIS', 'kis', NOW.isoformat(), q_score=score)
+        records = [R.QuoteRecord(m, 100, 1, 1, 10, 10, None, 'KIS', 'kis', NOW.isoformat(), q_score=score,
+                                q_result=(dict(status='ready', score=score, stars=min(5, 1 + int(score // 20)),
+                                               methodology='Q-SCORE v0.2') if score is not None else None))
                    for m, score in zip(R.DOMESTIC, (None, 0, 80, 50))]
         rows = R.rank(records, 'qscore', missing='last')
         self.assertEqual([r.value for r in rows], [80, 50, 0, None])
         self.assertEqual(rows[-1].rank, 0)
-        self.assertEqual(len(R.rank([replace(r, q_score=None) for r in records], 'qscore', missing='last')), 4)
+        self.assertEqual(len(R.rank([replace(r, q_score=None, q_result=None) for r in records], 'qscore', missing='last')), 4)
         from core.market.screen import category_note
         with patch('core.market.qscore_rankings.ENABLED', False):
             self.assertTrue(category_note('kr', 'qscore'))
@@ -76,8 +86,18 @@ class ExportTests(unittest.TestCase):
         cls.case = detail.StockDetailTests('test_arrows_pan_through_end_and_ctrl_wheel_zooms')
         cls.case.setUp()
         cls.addClassCleanup(cls.case.doCleanups)
+        # StockDetailTests supplies candles and a quote fixed to this instant.
+        # Pin the score clock before opening so wall-clock age cannot silently
+        # turn a ready export fixture into an unavailable/stale result.
+        fixture_now = datetime(2026, 11, 10, 6, 20, 3, tzinfo=timezone.utc)
+        cls.case.view.score.now = lambda: fixture_now
         cls.case.open()
-        cls.case.wait(lambda: not cls.case.view.score.jobs.busy)
+        score = cls.case.view.score
+        cls.case.wait(lambda: score.result is not None and not score.jobs.busy)
+        cls.case.assertEqual(score.result.get('status'), 'ready', score.result.get('reason'))
+        cls.case.assertEqual(score.result['computed_at'], fixture_now.isoformat())
+        from core.research.qscore_display import display_score
+        cls.case.assertIsNotNone(display_score(score.result))
         from quantgen_desktop.stock_report import capture
         cls.report, cls.image = capture(cls.case.view, include_all=True)
 
@@ -100,7 +120,9 @@ class ExportTests(unittest.TestCase):
                 self.assertIn('-0.34%', copied)
                 self.assertIn('삼성전자', copied)
             self.assertEqual(data['provenance']['network'], 'none')
-            self.assertEqual(data['q_score']['methodology'], 'Q-SCORE v0.2')
+            self.assertEqual(data['q_score']['methodology'], 'Q-SCORE v0.3')
+            self.assertIn(data['q_score']['coverage_status'], ('partial', 'complete'))
+            self.assertTrue(data['q_score']['coverage_basis'])
 
     def test_cancel_writes_nothing_and_capture_is_frozen(self):
         from quantgen_desktop.stock_report import export_dialog
@@ -131,21 +153,46 @@ class ExportTests(unittest.TestCase):
     def test_qscore_criterion_displays_sorted_scores_and_retains_unknown_rows(self):
         board = self.case.window.markets_view.rankings
         board.clock = lambda: NOW
-        entries = []
-        for member, points in zip(R.DOMESTIC[:3], (50, None, 80)):
+        # Keep the actual current method's denominator/modes, while assigning
+        # controlled synthetic component points solely to exercise sorting.
+        template = compute_q_score(snapshot(), now=NOW)
+        from core.research.qscore_display import display_score
+        self.assertIsNotNone(display_score(template))
+        self.assertEqual(template['coverage_pct'], 70)
+        entries, expected_basis = [], template['coverage_basis']
+        for member, points, version in zip(R.DOMESTIC[:5], (50, None, 80, 98, 99),
+                                            ('current', 'missing', 'current', 'legacy', 'unknown')):
             record = R.QuoteRecord(member, 100, 1, 1, 10, 10, None, 'KIS', 'kis', NOW.isoformat())
             entries.append(record)
-            if points is not None:
-                key = (member.instrument.asset, member.exchange, member.code)
-                result = {'status': 'ready', 'score': points, 'stars': 1 + int(points // 20), 'as_of': '2026-10-30'}
-                board.scores.cache.entries[key] = NOW.astimezone(__import__('zoneinfo').ZoneInfo('Asia/Seoul')).date(), NOW, result
-                board.scores.results[key] = result
+            if points is None:
+                continue
+            key = (member.instrument.asset, member.exchange, member.code)
+            if version == 'legacy':
+                result = dict(status='ready', score=points, stars=5, methodology='Q-SCORE v0.2')
+            else:
+                result = deepcopy(template)
+                result.update(score=points, stars=1 + int(points // 20))
+                for part in result['components'].values():
+                    if part['status'] == 'ready':
+                        part['score'] = points
+                if version == 'unknown':
+                    result['methodology'] = 'Q-SCORE unknown'
+                else:
+                    self.assertIsNotNone(display_score(result))
+                    self.assertEqual(result['coverage_basis'], expected_basis)
+            board.scores.cache.entries[key] = NOW.astimezone(__import__('zoneinfo').ZoneInfo('Asia/Seoul')).date(), NOW, result
+            board.scores.results[key] = result
         board.batches['kr'] = R.Batch('kr', tuple(entries), 'kis', NOW.isoformat())
         board.set_category('qscore')
-        self.assertEqual([r.value for r in board.ranked], [80, 50, None])
+        self.assertEqual([r.value for r in board.ranked], [80, 50, None, None, None])
+        self.assertEqual([r.rank for r in board.ranked], [1, 2, 0, 0, 0])
         self.assertIn('80', board.rows[0].figures['qscore'].text())
-        self.assertEqual(board.rows[2].figures['qscore'].text(), '—')
-        self.assertTrue(board.rows[2].figures['qscore'].toolTip())
+        for index in (2, 3, 4):
+            self.assertEqual(board.rows[index].figures['qscore'].text(), '—')
+            self.assertTrue(board.rows[index].figures['qscore'].toolTip())
+        self.assertIn('v0.2', board.rows[3].figures['qscore'].toolTip())
+        self.assertNotIn('98', board.rows[3].figures['qscore'].toolTip())
+        self.assertNotIn('99', board.rows[4].figures['qscore'].toolTip())
         self.assertIn('20', board.footnote.text())
 
     def test_score_controller_accepts_us_and_drops_wrong_stock_history(self):

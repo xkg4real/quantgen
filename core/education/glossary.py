@@ -340,16 +340,19 @@ TERMS = (
          'An adverse price move can erase accumulated carry at once, and crowded positions can unwind abruptly in a '
          'crisis.'))),
     Term('q_score', 'app', ('Q-SCORE', 'qscore', 'q score', '큐스코어', '별점'), _t(
-        ('Q-SCORE', '가격 추세·모멘텀·변동성·하락 위험을 하나의 별점으로 정리한 실험적 연구 지표',
-         'QUANTGEN의 기술신호·위험분석 엔진이 가격 추세, 모멘텀, 변동성, 하락 위험을 함께 살펴 하나의 별점으로 정리한 실험적 연구 지표입니다.',
-         '종목마다 다른 가격 흐름과 과거 위험을 같은 기준으로 비교하는 출발점으로 씁니다.',
-         '예측력이 검증되지 않았습니다. 기업가치 평가나 매수·매도 추천, 수익 보장이 아닙니다.'),
-        ('Q-SCORE', 'An experimental research rating combining trend, momentum, volatility and downside risk',
-         'An experimental research indicator in which QUANTGEN’s technical-signal and risk-analysis engines examine '
-         'price trend, momentum, volatility and downside risk together and summarize them as a star rating.',
-         'A starting point for comparing different stocks’ price behaviour and past risk on one basis.',
-         'Its predictive power is unvalidated. It is not a fundamental valuation, a buy or sell recommendation or a '
-         'guarantee of returns.'))),
+        ('Q-SCORE', '주가 흐름과 하락 위험을 별점으로 보고, 종목 상세에서 가치와 수급 자료도 함께 살펴보는 지표예요.',
+         '홈과 순위의 기초 점수는 가격 흐름, 고점에서 가장 크게 떨어진 폭, 손실이 컸던 날들의 평균 손실, '
+         '하락이나 횡보 뒤 종가가 회복됐는지를 살펴봐요.',
+         '종목 상세에서는 자료가 있을 때 PER·PBR, 공매도 거래 비중, 매수·매도 호가의 대기 수량도 반영해요. '
+         '자료 반영률은 계산에 들어간 항목의 비중이에요. 종목을 비교할 때는 반영 항목과 기준이 같은지 확인하세요.',
+         '별점은 관측한 신호를 요약해요. 이 점수로 주가 상승 확률을 추정할 수는 없어요.'),
+        ('Q-SCORE', 'A star rating of price behaviour and downside risk, with valuation and trading data in stock details.',
+         'The basic score on Home and in rankings uses price trends, the largest drop from a peak, average losses on '
+         'the worst days, and whether closing prices recovered after a decline or a sideways stretch.',
+         'Stock details also use P/E and P/B ratios, short sales as a share of trading volume, and quantities waiting '
+         'at the best bid and ask when available. Coverage shows the combined weight of the inputs used. Compare '
+         'stocks scored on the same inputs and basis.',
+         'Stars summarize observed signals. The score does not estimate the probability of a price rise.'))),
 )
 BY_KEY = {term.key: term for term in TERMS}
 

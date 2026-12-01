@@ -65,7 +65,7 @@ __all__ = ("CATEGORIES", "CATEGORY_KEYS", "MARKETS", "MARKET_KEYS", "SECTORS", "
 # (key, English, Korean). The interface contract between the native UI areas pins CATEGORIES exactly.
 CATEGORIES = (("value", "Trading value", "거래대금"), ("volume", "Volume", "거래량"),
               ("gainers", "Top gainers", "급상승"), ("losers", "Top losers", "급하락"), ("cap", "Market cap", "시가총액"),
-              ("qscore", "Q-SCORE highest first", "Q-SCORE 높은 순"))
+              ("qscore", "Basic Q-SCORE highest first", "기초 Q-SCORE 높은 순"))
 CATEGORY_KEYS = tuple(key for key, _en, _ko in CATEGORIES)
 MARKETS = (("kr", "All Korea", "국내 전체"), ("kospi", "KOSPI", "코스피"), ("kosdaq", "KOSDAQ", "코스닥"),
            ("us", "US", "미국"))
