@@ -29,7 +29,7 @@ flowchart LR
 | 요청 | `POST {DATA_API_BASE}/v1/call`, JSON `{"source", "fn", "args", "kwargs", "client_version"}` | `remote.py` `http_transport`, `RemoteRoute.call` |
 | 인코딩 | `codec.encode`/`decode` (JSON에 안전한 값만; 못 바꾸면 `result_not_encodable`) | `codec.py` |
 | 답 | `{"ok": true, "result": ...}` 또는 `{"ok": false, "error": "<코드>"}` | `dispatch.py` |
-| 오류 코드 | 우리 코드 (`bad_request`, `unknown_source`, `fixed_local`, `function_not_allowed`, `result_not_encodable`, `bad_answer`, `no_answer`, `DARTUnavailable`, `KISUnavailable`), `http_<상태>`, 예외 클래스 이름 꼴만. 앱은 그 밖을 `bad_answer`로 바꿈 | `remote.py` `SERVER_CODES`, GATEWAY_DESIGN 5절 |
+| 오류 코드 | 우리 코드 (`bad_request`, `unknown_source`, `fixed_local`, `function_not_allowed`, `result_not_encodable`, `bad_answer`, `no_answer`, `DARTUnavailable`, `KISUnavailable`, `not_entitled`), 앱 전송 오류 `transport_*`, `http_<상태>`, 예외 클래스 이름 꼴만. 앱은 그 밖을 `bad_answer`로 바꿈. **오류 본문은 HTTP 200으로만 읽음**: `http_transport`는 200이 아닌 답의 본문을 버리고 `http_<상태>`로 바꿈 | `remote.py` `SERVER_CODES`·`http_transport`, GATEWAY_DESIGN 5절 |
 | 시간 제한 | 앱 15초 (`timeout_s=15.0`) | `remote.py` |
 | 고정 로컬 | `kis_quote`, `kis_account`, `upbit_account`는 앱이 보내기 전에 거절하고 서버도 거절 (D7-G 규칙 1) | `routes.json` `fixed_local`, `dispatch.py` |
 | 실시간 | `{DATA_API_BASE}/v1/stream` 웹소켓 (지금은 시험용 가짜만) | GATEWAY_DESIGN 5절 |
@@ -41,7 +41,7 @@ flowchart LR
 
 1. **토큰 검증:** `Authorization: Bearer <액세스 토큰>`. 운영 풀 `quantgen-prod`의 JWKS로 서명·만료·발급자·`client_id` (웹 `quantgen-web` 또는 데스크톱 `quantgen-desktop`, PAY-1)·`token_use=access`를 확인합니다. 토큰 폐기(revocation)를 켰으므로 폐기된 새로고침 토큰은 새 액세스 토큰을 못 받지만, 이미 나간 액세스 토큰은 만료(60분)까지 유효합니다 (미검증: Cognito 폐기의 액세스 토큰 즉시 무효 여부).
 2. **이용 권한 (entitlement):** 토큰의 `sub`로 회원의 요금제·상태를 찾습니다. 무료/유료 구분과 공급원별 허용은 결제 설계(`docs/commercial/payments/PAYMENT_DESIGN.md`)의 구독 상태를 따릅니다. 저장 위치 후보: Cognito 그룹 (`qg-paid` 등, 토큰의 `cognito:groups`) 또는 서버 DB. **결정 S-2.**
-3. **권한 없음:** `{"ok": false, "error": "not_entitled"}` — 새 서버 코드이므로 `remote.SERVER_CODES`에 더해야 앱이 그대로 보여 줍니다 (앱 쪽 한 줄 변경, KEY 작업). 토큰 없음·만료는 HTTP 401 → 앱은 `http_401`.
+3. **권한 없음:** HTTP **200**과 본문 `{"ok": false, "error": "not_entitled"}` (다른 서버 코드와 같은 꼴). `not_entitled`는 `remote.SERVER_CODES`에 이미 들어 있어(PAY-3/not-entitled, S-6) 앱이 `RemoteFailed('not_entitled')`로 그대로 전달하고 개인 키로 넘어가지 않습니다. 4xx로 보내면 앱은 본문을 버리고 `http_<상태>`로 보입니다. 토큰 없음·만료는 HTTP 401 → 앱은 `http_401`.
 4. 회원 개인정보(이메일 등)를 서버에 저장하지 않습니다. 사용 기록에는 `sub`만 (5절).
 
 ## 3. 회사 키 보관
@@ -57,7 +57,7 @@ flowchart LR
 ## 4. 장애 때 동작
 
 - 서버가 답하지 않거나 오류면 앱은 `RemoteFailed(<코드>)` → 화면에 이유 표시 (`transport_timeout`, `http_503` 등). **값을 지어내지 않습니다.**
-- 개인 키로 몰래 바꿔 부르지 않습니다. 개인 키 길로 넘어가는 것은 `routes.json`이 `["company", "local_key"]`처럼 순서로 적었을 때만이고, 그 순서는 공급사 계약이 허락할 때만 씁니다 (결정 S-3).
+- 개인 키로 몰래 바꿔 부르지 않습니다. 지금 코드는 회사 서버가 설정되어 있으면 `["company", "local_key"]`처럼 적어도 실패 때 `local_key`로 넘어가지 **않습니다** (`route_of`는 설정 여부만 봄). 결정 S-3을 "허용"으로 하면 공급원별로 실패를 잡아 다음 길로 다시 부르는 새 코드가 필요합니다 (`routes.json`만으로는 안 됨).
 - 서버 쪽 공급사 오류는 클래스 이름만 앱에 전달 (`dispatch.py`: 공급사 메시지는 입력을 되풀이할 수 있어 보내지 않음).
 - 상태 확인: `GET /v1/health` (인증 없음, 공급사 호출 없음) — 앱 `gateway.status()`의 회사 길 행에 쓸 수 있음 (앱 쪽 추가는 KEY 작업, 선택).
 
@@ -110,10 +110,10 @@ flowchart LR
 | OA-40 | 서버 위치 A/B/C | 소유자 | A (국내 IP 요구가 확인되면 B) |
 | S-1 | 서버 코드를 이 저장소 폴더(`server/`)에 둘지 별도 저장소에 둘지 | 소유자 + 메인 | 이 저장소 (`dispatch.py`·`sources.py` 공유가 쉬움) |
 | S-2 | 이용 권한 저장: Cognito 그룹 / 서버 DB | 이 세션 (PAY-2 결정 뒤) | 처음엔 Cognito 그룹 |
-| S-3 | 회사 길 실패 때 개인 키 길로 넘어갈지 (공급원별) | 소유자 (계약 조건) | 넘어가지 않음 (기본) |
+| S-3 | 회사 길 실패 때 개인 키 길로 넘어갈지 (공급원별) | 소유자 (계약 조건) | 넘어가지 않음 (기본, 지금 코드의 동작). "허용"이면 새 코드 필요 |
 | S-4 | 사용 기록 보관 기간 | 소유자 + 메인 (정책) | 공급사 보고 주기 + 1년 (제안) |
 | S-5 | 실시간 `/v1/stream`을 첫 판에 넣을지 | 소유자 | 뒤로 미룸 |
-| S-6 | `not_entitled` 서버 코드를 앱 `SERVER_CODES`에 더하기 | 메인 (KEY 작업) | 서버 생기기 전에 더함 |
+| S-6 | `not_entitled` 서버 코드를 앱 `SERVER_CODES`에 더하기 | 메인 (KEY 작업) | **끝남**: `core/gateway/remote.py` `SERVER_CODES` (PAY-3/not-entitled, 커밋 75c56fb) |
 
 ## 11. 확인 못 한 것
 

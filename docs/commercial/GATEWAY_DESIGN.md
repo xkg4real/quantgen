@@ -105,7 +105,7 @@ flowchart LR
 }
 ```
 
-- 값은 길의 **순서**입니다. 앞 길이 `ready`가 아니면 다음 길을 봅니다 (예: 나중에 `["company", "local_key"]`).
+- 값은 길의 **순서**이고, 앱은 그중 **설정된** 첫 길을 씁니다 (`core/gateway/__init__.py` `route_of`). `company` 길은 회사 서버가 설정되어 있으면(`company_data_server_configured()`) 로그인 필요·이용 권한 없음(`not_entitled`)·서버 오류여도 그 길을 쓰고, `["company", "local_key"]`처럼 적어도 `local_key`로 넘어가지 않습니다 (`route_of`는 `ready()`를 보지 않고 `RemoteFailed`를 잡아 다음 길로 다시 부르는 코드도 없음). 회사 길이 실패할 때 개인 키 길로 넘어가게 하려면(결정 S-3을 "허용"으로) `routes.json` 변경만으로는 안 되고 새 코드가 필요합니다. 2026-12-01 통합 검토(P2)로 고침.
 - `commercial` 값은 **초안**입니다. 계약 답이 오기 전에는 켜지지 않습니다 (`GATEWAY_PROFILE = "personal"`, `DATA_API_BASE = ""`, `core/app_identity.py`). 위 `commercial`은 "계약이 없으면 끄는" 보수적 초안이고, 계약이 생기면 그 공급원을 `["company"]`로 바꿉니다.
 - 활성 프로필은 `core.app_identity.GATEWAY_PROFILE` (OS 세션, main에 있음)에서 읽습니다. `company` 길은 `core.app_identity.company_data_server_configured()`가 참일 때만 열립니다.
 - **회사 키는 이 파일 어디에도 없습니다** (규칙 2). 주소도 `app_identity`에 있고 여기에는 없습니다.
@@ -152,7 +152,7 @@ flowchart LR
 | `fred` | FRED 금리·환율·VIXCLS | 없음 | `keyless` | `keyless` | VIXCLS는 Cboe 조건 확인 뒤 |
 | `yahoo` | Yahoo (yfinance) | 없음 (개인용) | `keyless` | `off` → 계약 대체 공급사가 생기면 `company` | 상용판 제거 대상 |
 | `fmp` | FMP | `FMP_API_KEY` | `local_key` | `off` → 표시 계약 시 `company` | |
-| `krx_open_api` | KRX Open API | `KRX_API_KEY` | `local_key` | `local_key` (약관 **미검증**) | |
+| `krx_open_api` | KRX Open API | `KRX_API_KEY` | `local_key` | `local_key` (약관: 비상업 전용·제3자 제공 금지로 읽힘 — DATA_SOURCE 2026-11-24 판독, `docs/didm/SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9절. 판매판에서 쓸 수 있는지는 **소유자·법률 확인 전**, OA-70) | 판매판 사용 미정 |
 | `opendart` | OpenDART | `OPENDART_API_KEY` | `local_key` | `local_key` | 사용자 본인 키 |
 | `anthropic` | AI 해설 | `ANTHROPIC_API_KEY` | `local_key` (기본 꺼짐) | `local_key` | 수요 뒤 `company` 중계 선택 |
 | `gs_marquee` | GS Marquee | `GS_CLIENT_ID`, `GS_CLIENT_SECRET` | `local_key` | `off` | 제외 후보 |
