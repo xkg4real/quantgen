@@ -1,3 +1,29 @@
+## 2026-12-01 19:55 KST 추가 — 메인 연구 단위 재구현, DIDM_DEV·DATA_SOURCE 보고 (이 블록이 우선)
+
+| 세션 | 일 | 브랜치 @ 커밋 | 메인 확인 | 어디로 |
+|---|---|---|---|---|
+| 메인 | ⑨-4/2/d 기준전략 손익(SMA-200, 60/40), 독립 검토 3건 반영 | r94d-baselines-20261201 @ `a37848b` | [x] adoption·strategy_exposure·ar1_decay 66 OK, 동결 경로 변경 없음 | 통합 ③ |
+| 메인 | ⑨-3a/recorder/1/payload 기록 내용 의미 점검(기본 꺼짐), 검토 5건 반영(major 1: 거부된 STARTED가 시도 수에서 빠짐을 문서·시험으로 고정) | r93-payload-20261201 @ `b0b7ec3` | [x] R3 8개 묶음 292 OK | 통합 ③ |
+| 메인 | ⑧-1/c H2 판독 산출물 main 커밋 소유자 실행표(전제 30개 재확인) | r81c-h2-sheet-20261201 @ `67fd9b5` | [x] 문서만, 준법 시험 62 OK | 통합 ③ |
+| 메인 | ⑨-3a/trial-counts/1 시도 분류·집계 | r93-trial-counts-20261201 (예정) | [ ] 워크플로 진행 중 | 통합 ③ |
+| DATA_SOURCE | ⑨-4/2/e 예측 규칙 줄(DM, Clark-West 참고) | r94e-forecast-line-20261201 (예정) | [ ] 배분함 | 통합 ③ |
+| DIDM_DEV | DIDM-9/b `b5ecde4`, 9/c `f91c67f`, S2/a `afcd6d8`, S2/b `cf2c946`, 4/c `a456651`, 5/b `b5d0aeb`, 9/d `613202b`, 5/c `e286cd4`, S2/c `bedeb1d` | didm-dev | [x] 건마다 재실행 OK | 통합 ③ |
+| DIDM_DEV | DIDM-S2/d 결정 달력(core/calendars 읽기만) + 제안서 질문 21 | didm-dev | [ ] 배분함 | 통합 ③ |
+| DATA_SOURCE | DS-14 `6ffc9b7`(과거 공시 available_at, origin_id), DS-15 `95caecb`(조회공시 답변 분리 — 부인한 풍문이 사건이 되던 오류 수정) | ds-stage2-events-20261201 | [x] 재실행 OK | 통합 ③ |
+
+참고: `tests.nautilus_registration_acceptance`의 1건 실패(test_rehearsal_refuses_non_temp_directory_before_table_read)는 HOME을 임시 폴더로 둔 클라우드 실행 환경 탓이고 main `4054db4`에서도 같다(변경과 무관).
+
+### 소유자 질문 (새로 생긴 것, 모두 24시간 밖 — 단 OA-68의 #14는 12-05 09:00 KST 전)
+
+| ID | 내용 | 근거 |
+|---|---|---|
+| OA-56 (갱신) | DIDM 사전등록 V0.1 제안서 **21문항**: 기존 1~14 + 15 표본 경로, 16 첨부 본문을 저장 없이 채점, 17 "유형의 ≥70%" 분모, 18 방향 없는 사건은 부호 검정 제외, 19 정정공시를 충격에서 뺌(권고 예), 20 다항목 공시는 대표 항목 하나(권고 예), 21 레코드 유형 = 채점기 답/규칙 힌트(작성 중) | didm-dev `docs/didm/PREREG_V0_1_PROPOSAL_2026-11-24.md` 12~14절, `SAMPLE_PATH_IMPACT_2026-11-24.md`, `FILING_RULES_V0.md` |
+| OA-66 (새) | ⑨-4/2/d 기준전략 5가지: SMA-200 비용을 도전 모형 슬리브의 표 비용으로 / SMA-200은 결정 사이 1/N 고정(동결 함수 그대로), 60/40만 B-Q7(비중 흐름·거래분만 비용) / 재조정 달력은 가격 패널 시작 기준 / 60/40 첫 매수 비용을 첫 손익일에 / SMA-200 첫 201세션은 비교 거부 | r94d `docs/product/ADOPTION_STRATEGY_CHECKS_2026-11-10.md` ⑨-4/2/d 절 |
+| OA-67 (새) | ⑨-3a payload 점검: Q1 문제가 있으면 기록을 거부할지(지금) 문제를 붙여 기록할지 — 거부된 STARTED는 시도 수 TOTAL·N_raw에서 빠짐 / Q2 닫는 PROGRESS 필수 필드 / Q3 해시 바이트 규칙 / Q4 홀드아웃 시작일 출처 / Q5 해석 4가지 확인 | r93p `docs/product/R3_DETACHED_PAYLOAD_2026-12-01.md` |
+| OA-68 (새) | ⑧-1/c H2 산출물 main 커밋 실행표 질문 #1~#16. 급한 것: **#14 12-05 09:00 KST 알람 `h2-readout-deadline-warning`이 꺼져 있는지(H-D9)** — 4일 뒤 울림. #13 원장 ⑧-1/b의 "H-D5 대기"는 11-04 답(가)로 끝났는지(남은 결정이 실행 날짜뿐인지) | r81c `docs/nautilus_bridge/H2_MAIN_COMMIT_SHEET_2026-12-01.md` |
+
+---
+
 ## 2026-12-01 18:50 KST 추가 (UTC 09:50) — 19:30 블록 뒤 받은 보고 (이 블록이 우선)
 
 참고: 아래 "19:30 KST" 블록 제목의 시각은 잘못 적었다. 실제로는 2026-12-01 18:3x KST(09:3x UTC)에 썼다. 내용은 그대로 유효하다.
