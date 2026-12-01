@@ -12,9 +12,9 @@ reason: milestone
 from: claude
 task: data-source
 cycle: 2026-11-24
-done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14, DS-15
+done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14, DS-15, DS-16
 next_ids: DS-5a
-updated_at: 2026-12-01T20:40:00+09:00
+updated_at: 2026-12-01T21:10:00+09:00
 stale_after_hours: 3
 waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
@@ -29,6 +29,12 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-16 — 2026-12-01T21:10+09:00
+
+- 새 브랜치 `claude/ds16-calendar-candidates-20261201` @ 8b431b7 (main 4054db4에서, 캐시 없는 sparse): docs/calendar_signoff/candidates/2026-12-01/{holidays_NYSE.yaml 1990~2027, holidays_KRX.yaml 2015~2027, SOURCES.md, SIGNING.md, make_candidates.py.txt}, tests/calendar_candidates_acceptance.py (5 OK, 손상 6가지 검출), runtime-smoke 등록. 서명 파일·MANIFEST·서명 도구 손대지 않음.
+- 공식 출처 호스트 전부 막힘(메인에 호스트 이름 보고) → 새 행은 공개 라이선스 두 출처가 일치한 날만, source_url "UNVERIFIED (not opened)". NYSE 새 행 388 (두 패키지 불일치 5일 제외), KRX 170 (불일치 0).
+- 소유자·메인 결정 필요: test_cal02가 KRX·NYSE signed_utc < 2026-11-01을 요구 → 재서명하면 실패. 세트 버전 1.1.0 손 편집. NYSE 불일치 5일, kr_sessions 2017-11-16.
 
 ## DATA_SOURCE (Claude) ⑨-4/2/e (메인 배정) — 2026-12-01T20:40+09:00
 
