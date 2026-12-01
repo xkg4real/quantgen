@@ -8,6 +8,8 @@ outside `core.quant.gate_package.HARNESS_SOURCES`: it calls the gate's functions
 Units so far:
 - `strategy_rules` (⑨-4/2/a): the strategy comparison lines S-2, S-3, S-4 and S-7, the borderline zones and the
   2027-01-01 holdout guard, as pure functions with no outcome label.
+- `baselines` (⑨-4/2/d): the daily P&L of the SMA-200 and 60/40 baselines of criteria 2.3 (M-4, B-Q7) on the
+  challenger's sessions, for S-4; it calls the frozen `core.quant.strategies` only when a baseline is computed.
 
 Nothing is imported here, so importing the package loads no numerical code.
 """
