@@ -18,7 +18,7 @@ updated_at: 2026-12-01T19:40:00+09:00
 stale_after_hours: 3
 waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
-work_commit: 6ffc9b7
+work_commit: eff2f8d
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -34,6 +34,7 @@ implementation_stopped: yes
 
 - `claude/ds-stage2-events-20261201` @ 6ffc9b7: stage2_events에 시간 기준 둘 (live_as_of / replay_as_of, 섞으면 Stage2Error, 일반 as_of 없앰), available_at(row) (EDGAR acceptance 그대로, 날짜만이면 다음 날 00:00 뉴욕·서울), filing_articles (공시당 한 건, origin_id = 접수번호, DIDM pipeline 필드 이름), 표 열 refs → origin_ids + first_visible_at·time_basis, CLI --time-basis. 문서 STAGE2_EVENTS_V0 8절 (생존 편향 명시).
 - 검사: tests.didm_stage2_replay_acceptance 20 + stage2_events 22 OK, 한 줄 변형 15개 모두 잡힘, tests/didm_* 608 OK, runtime-smoke 등록. 준법 --check는 기존대로 실패 (기준선 갱신은 메인 몫).
+- 덧붙임 (DIDM-5/b 요청) @ eff2f8d: EVENT_RULES_V0 3.1 조회공시 답변 — 수집 목록에 들어옴 (pblntf_ty 미지정), 응답에 공시유형 없음 → 보고서명으로만 구분, 이름 형식은 2차 출처, 풍문 요지에 합병·소송이 있으면 부인한 풍문도 사건이 되는 문제 + 제안 (코드 그대로).
 - 남은 것: origin_id 이름 계약은 DIDM-S2/b (cf2c946)가 병합되면 pipeline 문서에서 자동 대조 가능. 정정공시 충격 중복 (E2E_V0 2.2 드러난 것 1)은 DIDM_DEV 규칙.
 
 ## DATA_SOURCE (Claude) 현재 상태 · 대기 — 2026-12-01T18:50+09:00
