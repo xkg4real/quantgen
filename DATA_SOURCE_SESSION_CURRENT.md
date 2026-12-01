@@ -12,11 +12,11 @@ reason: milestone
 from: claude
 task: data-source
 cycle: 2026-11-24
-done_ids: none
-next_ids: DS-5b, DS-5c, DS-5a
-updated_at: 2026-12-01T21:00:00+09:00
+done_ids: DS-11, DS-12, DS-13, DS-1/2
+next_ids: DS-5a
+updated_at: 2026-12-01T18:50:00+09:00
 stale_after_hours: 3
-waiting_on: owner
+waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
 work_commit: 3b731c6
 uncommitted_changes: no
@@ -29,6 +29,13 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) 현재 상태 · 대기 — 2026-12-01T18:50+09:00
+
+- 브랜치 `claude/ds-stage2-events-20261201` @ 3b731c6 (integration2 7d3338b 위): DS-11 520678e, DS-12 4bf993d, DS-13 c1f4787, DS-1/2 3b731c6. 모두 push됨, 미커밋 변경 없음, PR 없음 (통합은 메인).
+- 메인 12-01 답: DS-1/2 (a)~(e)는 WORKBOARD 소유자 표 (OA-62 갱신)로 소유자에게 전달. 다음 일은 메인의 ⑨-4/2/d, ⑨-3a/recorder/1/payload가 끝난 뒤 배정 (후보: ⑨-4/2/e 예측 규칙 줄, 또는 data.gdeltproject.org가 열리면 GKG 테마 이름 대조). 그때까지 새 일 시작하지 않음.
+- 소유자 답에 따라 생길 일: (d) 예 → massive-news·alpaca-news 행만 지우는 일회성 명령 (append-only 저장소 예외, 새 항목). (a)·(b) 예 → NEW_SOURCES_PLAN·COLLECTION_STATUS에 실측 결과와 제외 표시 반영.
+- 병합 뒤 할 일: payments P8 병합 시 ENV_ONLY_KEYS → RESEARCH_KEYS, PR ① 병합 시 OA-09 한 줄 main 기준 재전송, D10 명령 main 확인.
 
 ## DATA_SOURCE (Claude) DS-1/2 — 2026-12-01T21:00+09:00
 
