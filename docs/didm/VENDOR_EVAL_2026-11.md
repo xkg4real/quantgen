@@ -8,6 +8,8 @@
 
 ## 0. 요약
 
+- **2026-12-01:** 약관 원문 판독 반영은 3.2절·4.1절, 소유자가 한 번에 답할 결정 (OA-62 + DS-1)은 **10절**.
+
 | 항목 | 내용 |
 |---|---|
 | 엑셀 구조 | 시트 1개. O/X/? 줄은 **두 줄**뿐: "RAVENPACK 등" (기관용 또는 Bigdata.com 중 하나라도 제공하면 O)과 "대안책" (9개 대안 중 하나라도 제공하면 O). 대안별 O/X/?는 엑셀에 없고, 칸 메모 (F4~X4)와 대안별 설명 (D열)에 근거가 있습니다. |
@@ -186,6 +188,22 @@ CryptoPanic 무료 플랜 (2026-11-20, 소유자 지적 확인; 검색 요약, �
 | K / Alpha Vantage | X·K4 (K4 메모는 CME·FRED·Polymarket·TE만) | R4가 Alpha Vantage 거시 지표 (연방기금금리·CPI 등)를 적음 | 엑셀 값 유지. R열 O로 셈 |
 | R / Trad. Econ | ?·R4 (R4 메모에 없음) | 행TE "경제지표 발표치·이전치" | 공급사 문의 (요금제별 이력 포함 여부) |
 
+### 3.2 약관 원문 판독 반영 (2026-11-24 판독, 2026-12-01 정리, 법률 자문 아님)
+
+엑셀 값과 2절 표는 그대로 둡니다. 아래는 "11-18 값 → 12-01 값"을 나란히 적은 것입니다. 원문 인용·URL·확인일은 `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 (Alpaca·Massive·OpenDART·공공데이터포털·KRX)과 10절 (GDELT·대안)에 있습니다.
+
+| 소스 | 칸 | 11-18 값 | 12-01 값 | 근거 (원문 위치) |
+|---|---|---|---|---|
+| GDELT | V (원문 저장·학습) | O·V4 (검색 요약) | **O (원문 확인)** — 상업 이용·재배포 허용, 인용과 링크 필수, 학습 조항 없음. "원문"은 GDELT 파일 (URL·메타데이터)이고 기사 본문은 언론사 권리 | www.gdeltproject.org/about.html "Terms of Use" (2026-11-24), `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 10절 GDELT 행, `STAGE2_EVENT_SAMPLE_PLAN_2026-11-24.md` 머리말 |
+| Tiingo | V | X·행Tiingo | X 유지 (검색 요약: Commercial은 "internal commercial usage", 재배포 금지, 학습 언급 없음, 뉴스 이력 3개월로 보임) | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 10절 Tiingo 행 (검색 요약, 원문 미확인) |
+| Alpha Vantage, CME, FRED, Polymarket, Trad. Econ, Cryptopanic | V | ?·V4 | ? 유지 (이번에 원문 안 봄) | — |
+| (9개 밖) Alpaca 뉴스 | V에 해당 | 표에 없음 (11-24 DS-5b 추가) | **X** — "solely for your own personal and non-commercial purposes", 상업 이용은 30일 전 서면 통지, 상업 사업에 복제는 사전 서면 동의 | Alpaca Terms and Conditions PDF, `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 Alpaca 행 |
+| (9개 밖) Massive 뉴스 | V에 해당 | 표에 없음 (DS-5c) | **X** — 개인·비상업·비업무만, 시장자료 약관 5(g) AI·ML 학습 금지, 플랜 종료 뒤 30일 안 삭제 | massive.com/legal/individuals-terms-of-service, /legal/market-data-terms-of-service, `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
+| (9개 밖) 공공데이터포털 KRX상장종목정보, KRX Open API | V에 해당 | 표에 없음 | **X** — 공공누리 4유형 (상업적 이용금지·변경금지), KRX Open API "non-commercial purposes" 전용 | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
+| (9개 밖) OpenDART | V에 해당 | 표에 없음 | 상업 금지 조항 **못 찾음** (약관 제16조 저작권·저작권법·공공데이터법) | opendart.fss.or.kr/intro/terms.do, `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
+
+구현 상태 (2026-12-01): 위 X 공급원은 `core/didm/ingest/terms.py`가 연구 표본에서 막음 (DS-5b/2, GPT fa5dd53 보강: 연결 확인은 공급사별 요청 1회·기사 저장 안 함). 표본 경로는 GDELT + EDGAR 8-K + OpenDART (메인의 되돌릴 수 있는 결정, OA-62 답 전): DS-10 GDELT 파일 읽기, DS-9·DS-12 사건 유형 규칙, DS-11 사건 표, DS-13 별칭 원자료.
+
 ## 4. 소스별 약관 질문 (법률 자문이 아닙니다)
 
 **법률 자문이 아닙니다.** 칸은 답이 아니라 확인할 질문입니다. 지금 아는 것은 3절과 D14 8절 (2026-11-17 검색 요약).
@@ -203,6 +221,18 @@ CryptoPanic 무료 플랜 (2026-11-20, 소유자 지적 확인; 검색 요약, �
 | 자체 NLP (LLM 공급사) | 입력 기사 보관 (공급사 쪽)? | 출력 점수 사용 권리? | 상업 약관 | — | 입력 기사의 권리는 위 각 소스의 문제 |
 | Kalshi (참고) | ? | ? | 한국 이용 가능 여부? | ? | 키 없이 시세 조회 가능 (검색 요약) |
 | 한국 법 (공통) | — | 신호를 외부에 보이면 투자자문·유사투자자문 신고가 필요한가? | 같음 | — | DIDM 8.3: 법률 의견 전까지 DIDM 출력은 내부용 |
+
+
+### 4.1 12-01까지 원문으로 답이 나온 칸 (11-18 질문 → 12-01 답, 법률 자문 아님)
+
+| 소스 | 11-18 질문 | 12-01 답 | 근거 |
+|---|---|---|---|
+| GDELT | 인용·링크를 앱·문서 어디에 둘지 | 약관 원문 확인 (허용, 인용 필수). 수집기는 실행마다 인용 문구 출력, GDELT 파일 행마다 `citation` 필드. 앱 화면 위치는 아직 정하지 않음 | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 10절, `GDELT_FILES_V0.md` 1절 |
+| GDELT | 기사 본문 저장은 별도 질문 | 약관에 기사 본문 언급 없음 → 본문은 언론사 권리로 보고 저장하지 않음 (제목·URL·메타데이터만) | 같음 |
+| Tiingo | 개인 요금제 연구용 저장·사업 이용 | 검색 요약: Basic·Power는 "internal and personal use only", Commercial은 내부 상업 이용, 재배포 금지 (원문 미확인) | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 10절 |
+| Alpaca 뉴스 (새 행) | 저장·상업·학습 | 개인·비상업 전용. 상업 이용·복제는 서면 통지·동의 필요. 학습 조항 없음 | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
+| Massive 뉴스 (새 행) | 저장·상업·학습 | 개인·비상업 저장만, AI·ML 학습 금지 (5(g)), 종료 뒤 30일 안 삭제 | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
+| KRX 계열 (새 행) | 상업 이용 | 비상업 전용, 제3자 제공 금지 | `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절 |
 
 공통 원칙 (DIDM 8.3, 지시문 5절): 네이버·다음 스크래핑 금지, 소셜 원문 재배포 금지, 약관상 필요하면 파생 특징만 저장, 공급사 점수와 DIDM 출력은 내부용, 공급사의 독점 분류표·값을 저장소에 복사하지 않음 (필드 이름은 공개 문서에서만).
 
@@ -284,8 +314,23 @@ OK
 반영: 2절 `D1`·`D2` 칸, "대안책 (소유자 확정)" 열 (N = O, O = X, W = O), "?" 처리 안 함. 엑셀 열은 그대로 (7절 검사: 바뀐 칸 0). **완료 조건 4 충족 (소유자 확인).**
 3. ~~지시문 질문 1~4~~ → 2026-11-18 답함 (0.1절).
 
+
 ## 9. 출처
 
 - 소유자 엑셀 글 사본: handoff `plans/2026-11-17/OWNER_EXCEL_RAVENPACK_ALTERNATIVES.txt` (2026-11-17).
 - 메인 분석: handoff `plans/2026-11-17/D14_RAVENPACK_ALTERNATIVES.md` 2·3·4·7·8·13절, `MASTER_WORK_DESIGN_2026-11-17.md` 부록 D (2026-11-17).
 - 이 세션 검색 (2026-11-17, 검색 요약; 공급사 호스트는 직접 열기 막힘): Alpha Vantage NEWS_SENTIMENT 필드 (제3자 사본), Cryptopanic API 플랜 (공식 페이지 요약), Tiingo 무료 계정 (공식 문서 요약·제3자), Kalshi 공개 시세 (공식 빠른 시작 요약), GDELT 약관 (공식 About 요약). URL은 3절 표에.
+
+## 10. 소유자 결정 한 장 (OA-62 + DS-1 8절, 2026-12-01, 법률 자문 아님)
+
+질문마다 **예 / 아니오**로 답해 주시면 됩니다. 결과는 답에 따라 바뀌는 코드·문서입니다. 근거의 원문은 `SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9·10절에 있습니다 (URL·확인일 포함).
+
+| # | 질문 | 예이면 | 아니오이면 | 권고와 근거 |
+|---|---|---|---|---|
+| (a) | Massive·Alpaca 뉴스와 KRX 계열 (공공데이터포털·KRX Open API)을 **연구 표본·모형 학습·제품에서 빼는 것**을 받으시겠습니까? | 그대로: `core/didm/ingest/terms.py` 목록 유지, 수집기는 연결 확인 1회만, 문서 3개의 "약관상 연구 표본 제외" 줄 유지 | 목록에서 빼려면 Alpaca는 **서면 동의**, Massive는 사업자 계약이 먼저 필요. 받은 뒤 `terms.py`·문서 3개·`tests/didm_terms_guard_acceptance.py` 수정 | **예.** Massive 시장자료 약관 5(g) "Use Information to train, fine-tune or distill an artificial-intelligence or machine-learning model" 금지, 개인 약관 "solely for your own personal, non-commercial, and non-business purposes"; Alpaca "solely for your own personal and non-commercial purposes"; KRX 계열 비상업 전용 (`SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 9.1절) |
+| (b) | Stage 2 표본 경로를 **GDELT 2.0 + EDGAR 8-K 항목 + OpenDART**로 하시겠습니까? | 지금 코드 그대로 진행 (DS-9~13). 다음: 표본 60종목 실측 (`STAGE2_EVENT_SAMPLE_PLAN_2026-11-24.md` 8절 1번, 소유자 PC) | 다른 경로를 말씀해 주시면 해당 어댑터만 바꿈 (`stage2_events.py`는 공급원별로 분리) | **예.** 셋 다 무료이고 상업·학습 제약이 사실상 없음 (GDELT 원문 "unlimited and unrestricted use for any academic, commercial, or governmental use"; EDGAR·OpenDART는 공공 공시). 한계: 기사 본문이 없어 호재·악재 방향을 거의 모름 → Stage 2는 시장 반응 중심 (D15 7절) |
+| (c) | **Benzinga에 학습 권리 포함 견적**을 문의하시겠습니까? (문의는 소유자만) | 견적·약관 (이력 깊이, 학습·보관 조항)을 받으면 새 연결기 항목 (DS-5d) 제안. 그 전에는 코드 없음 | 뉴스 텍스트 없이 진행 (b의 한계 그대로) | **선택.** 뉴스 본문으로 방향을 읽으려면 사실상 유일한 길 (Alpaca·Massive 뉴스의 원 출처). 제3자 경유 판 약관은 "일반 AI 모형 학습 금지" — 직접 계약 조건을 서면으로 받아야 함 (`SAMPLE_EXPANSION_FEASIBILITY_2026-11-24.md` 10절, 검색 요약) |
+| (d) | 이미 받은 **Massive 200건·Alpaca 60건** (11-24 연결 확인)을 지우시겠습니까? | 저장소는 덧붙이기 전용이라 지우는 일회성 명령이 필요 (새 항목, 해당 source_id 행만 삭제, 실행 전 건수 확인) | 그대로 둠 (지금처럼 연구 제외 표지). Massive 플랜을 끝내면 그때부터 30일 안에 지워야 함 | **예 (지움) 권고.** 연구·학습에 쓸 수 없는 자료라 둘 이유가 없고, Massive는 종료 뒤 삭제 의무가 있음 ("delete it promptly, and in any event within thirty (30) days"). Alpaca도 "personal and noncommercial access and use" |
+| (e) | DS-1 평가표: 3.2절의 **"12-01 값"** (GDELT V = O 원문 확인, Alpaca·Massive·KRX = X)을 평가표의 확정값으로 받으시겠습니까? (엑셀 값은 그대로 둠) | 3.2절을 확정 표시, 2절 "대안책 (소유자 확정)" 열 옆에 주석 | 3.2절은 참고로만 남김 | **예.** 원문으로 확인한 값만 바꿈. 나머지 V칸 (?)은 원문을 보지 못해 그대로 |
+
+DS-1 8절의 기존 질문 (1·2)은 2026-11-18에 답을 받아 남은 것이 없습니다. 위 (e)가 이번에 새로 생긴 평가표 질문입니다.
