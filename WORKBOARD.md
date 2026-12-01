@@ -1,3 +1,32 @@
+## 2026-12-01 18:50 KST 추가 (UTC 09:50) — 19:30 블록 뒤 받은 보고 (이 블록이 우선)
+
+참고: 아래 "19:30 KST" 블록 제목의 시각은 잘못 적었다. 실제로는 2026-12-01 18:3x KST(09:3x UTC)에 썼다. 내용은 그대로 유효하다.
+
+| 세션 | 일 | 브랜치 @ 커밋 | 메인 확인 | 어디로 |
+|---|---|---|---|---|
+| DIDM_DEV | DIDM-7/a 원출처 묶음 후보 줄이기(MinHash 4×32, 선택 기능, 기본값은 전수 비교 그대로) | didm-dev @ `088590d` → `98af9ee`(통합 ② 7d3338b 병합) | [x] tests.didm_entities_acceptance OK. 속도 17,284건 42.0→11.0초(합성, 실제 기사 미검증) | 통합 ③ |
+| DATA_SOURCE | DS-11 Stage 2 사건 표(오프라인) | ds-stage2-events-20261201 @ `520678e` | [x] stage2_events·terms_guard·gdelt_files·event_rules OK, runtime-smoke 1회 | 통합 ③ |
+| DATA_SOURCE | DS-12 GDELT 유형 규칙 v0 + DIDM 별칭 사전 연결 | 같은 브랜치 @ `4bf993d` | [x] 59개 OK, core/didm/entities 변경 없음. GKG 테마 이름은 미검증(data.gdeltproject.org 막힘) | 통합 ③ |
+| DATA_SOURCE | DS-13 별칭 원자료 수집 옵션(--edgar-names, --opendart-corpcodes, --sec-ticker-file; KRX 없음, 새 호스트 없음) | 같은 브랜치 @ `c1f4787` | [x] 63개 OK. 08-third-parties 제안문 받음(통합 ③에서 반영) | 통합 ③ |
+| DATA_SOURCE | DS-1/2 소유자 결정 한 장(VENDOR_EVAL 3.2·4.1·10절, 문서만) | 같은 브랜치(최신) | [x] 보고 | 통합 ③ |
+| DATA_SOURCE | GPT 수정 a0aab45·fa5dd53 검토 | — | 의도와 맞음 | — |
+
+새 로드맵 ID(통합 ② 문서 브랜치에 등록, 통합 ②와 함께 main으로): DS-11, DS-12, DS-13, OS-F1/dryrun-main.
+
+### OA-62 갱신 — 연구용 뉴스 약관과 평가표 (DATA_SOURCE 질문 원문, `docs/didm/VENDOR_EVAL_2026-11.md` 10절)
+
+| 질문 | 예이면 | 아니오이면 | 권고 |
+|---|---|---|---|
+| (a) Massive·Alpaca 뉴스와 KRX 계열을 연구 표본·모형 학습·제품에서 뺀다 | terms.py 목록·연결 확인 1회·문서 그대로 | Alpaca 서면 동의·Massive 사업자 계약이 먼저, 그 뒤 코드·문서 수정 | 예 (Massive 5(g) AI·ML 학습 금지, 둘 다 개인·비상업 약관, KRX 비상업 전용) |
+| (b) Stage 2 표본 경로 = GDELT 2.0 + EDGAR 8-K + OpenDART | DS-9~13 코드로 진행, 다음은 60종목 실측(소유자 PC) | 다른 경로 어댑터만 교체 | 예 (무료, GDELT 상업 이용 허용; 한계는 본문이 없어 방향을 거의 모름 → 시장 반응 중심 설계) |
+| (c) Benzinga에 학습 권리 포함 견적 문의(문의는 소유자만) | 견적·약관 뒤 새 연결기(DS-5d) 제안 | 뉴스 텍스트 없이 진행 | 선택 (본문으로 방향을 읽는 사실상 유일한 길) |
+| (d) 이미 받은 Massive 200건·Alpaca 60건 삭제 | 해당 source_id 행만 지우는 일회성 명령 필요(새 항목) | 연구 제외 표지로 보관, Massive 플랜 종료 시 30일 안 삭제 의무 | 예 (쓸 수 없는 자료) |
+| (e) DS-1 평가표 3.2절 "12-01 값"(GDELT 원문 확인 O, Alpaca·Massive·KRX X)을 확정 | 3.2절 확정 표시 | 참고로만 | 예 |
+
+법률 자문 아님. 마감: 표본 실측 전(24시간 밖).
+
+---
+
 ## 2026-12-01 19:30 KST 갱신 — 메인 Claude 재개 (이 블록이 아래 모든 블록보다 우선)
 
 git 기준: main `4054db4` (#150 `e510298` 통합 ①, #153 `ba021da` 고객용 회원 문서, #154 `4054db4` UI·Q-SCORE v0.3 — 셋 다 GPT가 11-28에 병합, 메인이 트리·CI로 확인) · 통합 ② `claude/integration2-20261124` @ `7d3338b` (GPT `fa5dd53` 위에 main `4054db4`와 os-apk-followups `d1b84d6` 합침, origin) · handoff checkpoint `3880356` (LEDGER +18행).
