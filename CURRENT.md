@@ -5,12 +5,12 @@ from: claude
 task: claude-resume-20261103
 cycle: 2026-12-01
 done_ids: ⑬-2/a4-a, ⑬-2/a4-b, ⑬-2/a4-c, ⑬-2/a4-d, ⑬-2/a2, ②-5/NEW-M6-14, ②-5/NEW-M6-15, ②-5/NEW-M6-22, ⑬-2/a4-b/2, ⑬-2/a4-c/2, ⑬-2/a4-d/2, ⑬-2/a4-e, ⑬-2/a3-type, ⑬-2/a3-rail, ⑬-2/a3-controls, ②-5/M4-N4, ②-5/M4-N7, ②-5/M4-N9, ②-5/N-M1-02/a, ②-5/NEW-M6-04, ②-5/NEW-M6-05, ②-5/NEW-M6-12, ②-5/NEW-M6-19, ⑬-2/a1, ⑬-2/a3-layout-reading, ⑫-1/display-owner-decision, ⑬-8/b2/b/2, ⑫-2/b/1, ⑨-3a/codec/1, ⑨-3a/store/1, ⑨-3a/keys/1, ⑨-3a/data-hash/1, ⑨-3a/source-digests/1, ⑬-2/compact-ui, ⑨-3a/series-digest/1, ⑨-3a/series-format/1, ⑨-3a/series-files/1, ⑨-1/2/a, ⑨-3a/fold/1, ⑨-4/2/a, ⑨-1/2/b, ⑨-1/2/c, ⑨-3a/series-files/2, ⑨-3a/fold/2, ⑨-4/2/b, ⑨-1/2/d, ⑤-2/b, ⑨-3a/series-files/3, ⑤-2/b/2, ⑥-1/prep, ⑤-2/d, ⑤-2/f, ⑥-1/rulings, ⑨-1/2/d/2, ⑨-1/2/e, ⑥-1/prep/2, ⑥-1/rulings/2, ⑤-2/g, ⑤-2/e, ⑨-4/2/c, ⑥-1, ⑥-1/readout, ⑤-2/e/2, M-12/design-draft/1, ⑥-2, ⑥-2/readout, ⑦-1/E-readout, ⑨-3a/recorder/1/lifecycle, ⑦-1, ⑨-3a/recorder/1/outage, ⑦-1/rulings, ⑦-1/rulings/2, ⑬-2/market-hub/main, ⑦-2/p3, ⑦-2, ⑦-2/a, OS-P0-a, OS-P0-b, OS-P0-c, OS-P0-d, OS-P0-e, OS-P0-f, KEY-2, KEY-2/b, KEY-1, PAY-A1, PAY-A2, PAY-A2/a, GH-1, KEY-3/design, KEY-3, KEY-4, KEY-4/a, OS-F2, DS-H/code, DIDM-1, DS-4a, KEY-5/a, GH-2, PAY-0, PAY-2, DIDM-2, DIDM-3/a, DS-4a/2, DS-4e/2, DS-H/diag, KEY-5/a/2, OS-A1/apk-evidence, OS-F2/guide, SESSION-PIPELINE/2, QGPT-01/a, QGPT-02, QGPT-04, QGPT-05, QGPT-21, QGPT-03, QGPT-02/replay, QGPT-20, P4/customer-docs, ⑬-2/ui154-qscore-v03
-next_ids: DIDM-2/2, DIDM-3/b, DIDM-4/a, DIDM-4/b, DIDM-5, DIDM-7, DIDM-8, DIDM-8/a, DIDM-9, DIDM-9/e2e, DS-H/reasons, DS-6/2, DS-7, DS-7/2, DS-5b/2, DS-8, DS-9, DS-10, DIDM-7/a, DIDM-9/b, DIDM-9/c, DIDM-S2/a, ⑨-4/2/d, ⑨-3a/recorder/1/payload, ⑧-1/c, QGPT-10/a, QGPT-11, DS-H, DS-1, KEY-5, OS-F1, ⑨-3a/recorder/1, ⑨-3a, ⑬-2/a3, ⑬-2/k, ⑩-1/b, ⑩-2/b, ⑫-2/b, ⑬-1/c
-updated_at: 2026-12-01T18:25:51+09:00
+next_ids: DIDM-2/2, DIDM-3/b, DIDM-4/a, DIDM-4/b, DIDM-5, DIDM-7, DIDM-8, DIDM-8/a, DIDM-9, DIDM-9/e2e, DS-H/reasons, DS-6/2, DS-7, DS-7/2, DS-5b/2, DS-8, DS-9, DS-10, DIDM-7/a, DIDM-9/b, DIDM-9/c, DIDM-S2/a, DIDM-S2/b, DIDM-S2/c, DIDM-S2/d, DIDM-4/c, DIDM-5/b, DIDM-5/c, DIDM-9/d, DS-11, DS-12, DS-13, DS-14, DS-15, DS-1/2, DS-16, ⑨-4/2/e, ⑨-3a/trial-counts/1, OS-F1/dryrun-main, ⑨-4/2/d, ⑨-3a/recorder/1/payload, ⑧-1/c, QGPT-10/a, QGPT-11, DS-H, DS-1, KEY-5, OS-F1, ⑨-3a/recorder/1, ⑨-3a, ⑬-2/a3, ⑬-2/k, ⑩-1/b, ⑩-2/b, ⑫-2/b, ⑬-1/c
+updated_at: 2026-12-01T20:07:59+09:00
 stale_after_hours: 3
 waiting_on: none
-work_branch: gpt/main-handoff-20261128
-work_commit: fa5dd53
+work_branch: claude/integration2-20261124
+work_commit: d37cc23
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -86,3 +86,12 @@ GPT 반환분(병합 #150·#153·#154, 통합 ② 수정 4커밋, QuantGPT 연�
 ## 6. 소유자에게 남은 것
 
 OA-54(QUANTGPT 한 줄), OA-55(PAYMENTS 한 줄), OA-56(DIDM 14문항), OA-62(연구용 뉴스 약관), OA-63(P10 세 질문), #154 Windows PC7 실화면 점검, #148 라이선스 판단, OA-48·09·10·03·04·05.
+
+## 7. 진행 (2026-12-01 20:4x KST)
+
+- 통합 ② 독립 검토 9갈래 끝(wf_12e3ab75). 막는 것: CI `runtime-smoke.yml` 99행 `-v` 위치 → `8fff491`에서 고침(로컬 1,550 OK).
+- ②와 ③을 한 PR로 합침: `claude/integration2-20261124` @ `d37cc23` (didm-dev `69db33b`, ds-stage2-events `95caecb`, r94d `a37848b`, r93-payload `b0b7ec3`, r81c `67fd9b5` 합침, runtime-smoke 합집합; CI 줄 96모듈 + adoption 1,833 OK). 메인 문서 수정 `d37cc23`(결제 설계 P1·P2·P4, KRX 약관).
+- 연구 단위 재구현: ⑨-4/2/d, ⑨-3a/recorder/1/payload, ⑧-1/c(각 독립 검토·수정, push). ⑨-4/2/e는 DATA_SOURCE `7fcaeb5`(검토 지적 수정 중). ⑨-3a/trial-counts/1은 워크플로 wf_77f0f467 진행 중(클론 `r93t`, 브랜치 `claude/r93-trial-counts-20261201`, push 전).
+- 진행 중: INTEG-FIX/didm·ds·os(세션별 `claude/integ-fix-*-20261201`), ③ 추가분 독립 검토(wf_900b4e7b, 검토 사본 63eabab).
+- 다음: 수정 브랜치 셋 + r94e + trial-counts 합치기 → 기준선 `python -B -m tools.compliance.check --refresh-baseline --reviewed-by ... --review-note ...` → UI 변경 JSON(홈 실패 사유 D11) → PR → CI 녹색이면 merge commit → LEDGER 행(next_ids 앞부분).
+- 환경: Default에 www.nyse.com, ir.theice.com, global.krx.co.kr, data.gdeltproject.org 추가(12-01).
