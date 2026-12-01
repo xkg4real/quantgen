@@ -1,9 +1,12 @@
 """Synthetic acceptance for core/adoption/strategy_rules.py (roadmap ⑨-4/2/a; criteria 4.2.2 S-2, S-3, S-4, S-7;
-⑨-4/2/b: R-FAM as the N_raw reading of record, owner ruling 7 of 2026-11-11).
+⑨-4/2/b: R-FAM as the N_raw reading of record, owner ruling 7 of 2026-11-11) and core/adoption/baselines.py
+(⑨-4/2/d: the SMA-200 and 60/40 baselines of criteria 2.3, M-4, B-Q7).
 
-Every input is a seeded synthetic array built here. No ledger, card, register, price file, cache, configuration,
-environment, provider or network is used. Gate functions are called directly as the golden reference; where an
-edge needs an exact p or DSR value, the gate function is replaced by a stub for that one call (unittest.mock).
+Every input is a seeded synthetic array built here. No ledger, card, register, price file, cache, configuration
+value, environment value, provider or network is used. Gate functions are called directly as the golden reference;
+where an edge needs an exact p or DSR value, the gate function is replaced by a stub for that one call
+(unittest.mock). The ⑨-4/2/d tests import the frozen harness `core.quant.strategies` as their golden reference, as
+the baseline functions do; that import loads `config` (no setting is read by these tests).
 """
 import ast
 import copy
@@ -22,6 +25,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from core.adoption import baselines as BL
 from core.adoption import strategy_rules as S
 from core.quant import gate_stats as GS
 from core.quant import validate as V
@@ -29,6 +33,7 @@ from core.quant import validate as V
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "core" / "adoption"
 MODULE = PACKAGE / "strategy_rules.py"
+BASELINES = PACKAGE / "baselines.py"
 
 _RECORD = {"active": False, "thread": None, "events": []}
 _WATCHED = ("open", "socket.connect", "socket.getaddrinfo", "subprocess.Popen", "os.system", "os.listdir",
@@ -1077,6 +1082,363 @@ class OutcomeAssembly(unittest.TestCase):
         self.assertEqual(outs[0].unit, "⑨-4/2/c")
 
 
+def price_panel(T=1300, N=4, seed=17, start=date(2011, 1, 3)):
+    """Seeded synthetic closes (T x N) on weekday sessions; nothing is read from a price file or provider."""
+    rng = np.random.default_rng(seed)
+    drift = np.linspace(0.0001, 0.0005, N)
+    return 100.0 * np.exp(np.cumsum(rng.normal(drift, 0.011, (T, N)), axis=0)), sessions(T, start=start)
+
+
+def shares_reference(P, target, step, rate_bp):
+    """An independent 60/40 path for B-Q7: share counts fixed at each rebalance, NAV-weighted in between."""
+    T = P.shape[0]
+    shares, weights, traded = None, np.zeros(P.shape), np.zeros(T)
+    for t in range(T):
+        if t % step == 0:
+            pre = np.zeros(P.shape[1]) if shares is None else shares * P[t] / np.sum(shares * P[t])
+            traded[t] = np.sum(np.abs(target - pre))
+            shares = target / P[t]
+        weights[t] = shares * P[t] / np.sum(shares * P[t])
+    gross = np.sum(weights[:-1] * (P[1:] / P[:-1] - 1.0), axis=1)
+    return gross - traded[:-1] * rate_bp * 1e-4, gross, traded[:-1]
+
+
+class BaselinePnlLines(unittest.TestCase):
+    """⑨-4/2/d: the SMA-200 and 60/40 baselines of criteria 2.3 (M-4) with the owner's answer B-Q7 of 2026-11-11."""
+    SYMBOLS = ["SPY", "QQQ", "TLT", "GLD"]
+
+    @classmethod
+    def setUpClass(cls):
+        from core.quant import strategies as ST    # the frozen harness, the golden reference (loads config)
+        cls.ST = ST
+
+    def setUp(self):
+        self.P, self.ds = price_panel()
+        self.iso = [d.isoformat() for d in self.ds]
+        self.win = self.ds[-756:]
+        self.idx = np.arange(len(self.ds) - 756, len(self.ds)) - 1      # P&L index k is dated price session k + 1
+        self.cash = 0.03 / 252
+
+    def sma(self, **kw):
+        args = dict(prices=self.P, price_dates=self.iso, symbols=self.SYMBOLS, cost_class="us", cash_daily=self.cash,
+                    challenger_dates=self.win)
+        args.update(kw)
+        return BL.sma200_pnl(args.pop("prices"), args.pop("price_dates"), **args)
+
+    def sixty(self, **kw):
+        args = dict(prices=self.P[:, [0, 2]], price_dates=self.iso, symbols=("SPY", "TLT"), challenger_dates=self.win)
+        args.update(kw)
+        return BL.sixty_forty_pnl(args.pop("prices"), args.pop("price_dates"), **args)
+
+    def test_sma200_is_the_frozen_trend_switch_and_simulate(self):
+        ST, idx = self.ST, self.idx
+        W = ST.trend_switch(self.P, rule="sma", lookback=200, step=21)
+        pnl, turnover = ST.simulate(self.P, W, cost_bps=V.COST_BP_PER_SIDE["us"], cash_daily=self.cash)
+        res = self.sma()
+        np.testing.assert_array_equal(res.pair()[0], pnl[idx])
+        self.assertEqual(res.pair()[1], self.win)
+        self.assertEqual((res.name, res.cost_class, res.cost_bps), ("SMA-200", "us", V.COST_BP_PER_SIDE["us"]))
+        self.assertEqual(res.traded, float(np.sum(turnover[idx])))
+        self.assertEqual(res.cost, float(np.sum(turnover[idx] * V.COST_BP_PER_SIDE["us"] * ST.BP)))
+        self.assertGreater(res.traded, 0.0)
+        self.assertEqual(res.sharpe, V.sharpe(pnl[idx]))
+        summary = ST.summary(pnl[idx])
+        self.assertEqual((res.total_return, res.max_drawdown), (summary["total_return"], summary["max_drawdown"]))
+        self.assertEqual(res.rebalances, int(np.isin(idx, np.arange(200, len(self.ds), 21)).sum()))
+        self.assertEqual(res.first_rule_session, self.ds[201])
+        default, _ = ST.simulate(self.P, ST.trend_switch(self.P), cost_bps=V.COST_BP_PER_SIDE["us"],
+                                 cash_daily=self.cash)                        # lookback 210: in the E1 grid, not used
+        self.assertGreater(float(np.max(np.abs(default[idx] - pnl[idx]))), 1e-6)
+        rates = np.linspace(0.0, 0.05, len(self.ds)) / 252                    # a per-session cash array, KRX table row
+        other, _ = ST.simulate(self.P, W, cost_bps=V.COST_BP_PER_SIDE["krx_etf"], cash_daily=rates)
+        res2 = self.sma(cash_daily=rates, cost_class="krx_etf")
+        np.testing.assert_array_equal(res2.pair()[0], other[idx])
+        self.assertEqual(res2.cost_bps, V.COST_BP_PER_SIDE["krx_etf"])
+        edge = self.sma(challenger_dates=self.ds[201:260])                    # the first P&L under the rule is accepted
+        np.testing.assert_array_equal(edge.pair()[0], pnl[200:259])
+
+    def test_sixty_forty_drifts_between_rebalances_and_pays_only_on_traded_amounts(self):
+        P2, idx, ST = self.P[:, [0, 2]], self.idx, self.ST
+        net, gross, traded = shares_reference(P2, np.array([0.6, 0.4]), 21, V.COST_BP_PER_SIDE["us"])
+        res = self.sixty()
+        np.testing.assert_allclose(res.pair()[0], net[idx], rtol=0.0, atol=1e-15)
+        self.assertAlmostEqual(res.traded, float(np.sum(traded[idx])), places=12)
+        self.assertAlmostEqual(res.cost, float(np.sum(traded[idx])) * 50e-4, places=14)
+        self.assertEqual((res.name, res.cost_class, res.cost_bps), ("60/40", "us", V.COST_BP_PER_SIDE["us"]))
+        charged = idx[np.abs(gross[idx] - np.asarray(res.daily)) > 1e-15]
+        self.assertTrue(charged.size > 0 and np.all(charged % 21 == 0), charged)          # cost on rebalance days only
+        self.assertEqual(res.rebalances, int(np.sum(idx % 21 == 0)))
+        fixed, _ = ST.simulate(P2, np.tile([0.6, 0.4], (len(self.ds), 1)), cost_bps=V.COST_BP_PER_SIDE["us"])
+        self.assertGreater(float(np.max(np.abs(fixed[idx] - net[idx]))), 1e-6)  # fixed weights: daily rebalancing
+        whole = self.sixty(challenger_dates=self.ds[1:])                          # the entry is a trade (1.0)
+        np.testing.assert_allclose(whole.pair()[0], net, rtol=0.0, atol=1e-15)
+        self.assertAlmostEqual(whole.pair()[0][0], gross[0] - 50e-4, places=15)
+        self.assertEqual(whole.first_rule_session, self.ds[1])
+        flat = self.sixty(prices=np.full((60, 2), 100.0), price_dates=self.ds[:60], challenger_dates=self.ds[1:60])
+        expected = np.zeros(59)
+        expected[0] = -50e-4                                    # no drift, so nothing is traded after the entry
+        np.testing.assert_allclose(flat.pair()[0], expected, rtol=0.0, atol=1e-18)
+        self.assertEqual((flat.traded, flat.rebalances), (1.0, 3))
+
+    def test_baselines_feed_s4_through_strategy_lines(self):
+        sma, sixty = self.sma(), self.sixty()
+        rng = np.random.default_rng(4)
+        challenger = 0.7 * sixty.pair()[0] + rng.normal(0.0002, 0.004, 756)
+        lines = S.strategy_lines(kind="add", challenger=challenger, challenger_dates=self.win, n_grid=12,
+                                 sr_sd_grid=0.01, n_raw={"R-FAM": 12}, sr_sd_daily=0.01, sr_sd_label="the gate's term",
+                                 baselines={sma.name: sma.pair(), sixty.name: sixty.pair()})
+        self.assertEqual([c.other for c in lines.s4], ["SMA-200", "60/40"])
+        for c, base in zip(lines.s4, (sma, sixty)):
+            with self.subTest(baseline=base.name):
+                self.assertEqual(c, S.lw_compare(challenger, base.pair()[0], self.win, base.sessions, rule="S-4",
+                                                 other_label=base.name))
+                self.assertNotEqual(c.status, "not_run")
+                self.assertIn(f"S-4 vs {base.name}: dSR", "\n".join(lines.lines()))
+        self.assertEqual(lines.s2.status_grid, "pass")
+        out = S.strategy_outcome(gate_verdict="PASS", lines=lines)
+        self.assertIs(out.strategy, lines)
+        for c in lines.s4:
+            if c.status != "win" or out.outcome == "ADOPT":       # KEEP lists the comparisons it is named by
+                self.assertIn(f"{c.rule} vs {c.other}: {c.status}", "\n".join(out.lines()))
+
+    def test_lines_are_labelled_and_name_no_outcome(self):
+        sma, sixty = self.sma(), self.sixty()
+        self.assertEqual(sma.lines()[0], "⑨-4/2/d baseline SMA-200 [S-4 baseline (criteria 2.3, M-4)]: "
+                                         "strategies.trend_switch(rule='sma', lookback=200, step=21), then "
+                                         "strategies.simulate; the trend_switch (E1) family's baseline (criteria 2.3)")
+        self.assertEqual(sma.lines()[1], f"baseline SMA-200 on SPY, QQQ, TLT, GLD: cost 50 bp per side [us]; cash "
+                                         f"{self.cash:.6g} per session on the unallocated fraction (criteria 2.3: the "
+                                         f"challenger's convention); first P&L under the rule {self.ds[201]}")
+        self.assertEqual(sma.lines()[2], f"baseline SMA-200 net daily P&L on 756 sessions {self.win[0]}..{self.win[-1]}"
+                                         f": Sharpe {sma.sharpe:.4f}, total return {sma.total_return:+.4%}, max "
+                                         f"drawdown {sma.max_drawdown:.4%}; traded {sma.traded:.4f} (sum of |dw|) with "
+                                         f"{sma.rebalances} scheduled rebalance sessions, cost {sma.cost:.4%}")
+        self.assertIn("B-Q7", sixty.lines()[0])
+        self.assertIn("SPY 0.60, TLT 0.40, put back to these weights every 21 sessions", sixty.lines()[0])
+        self.assertIn("cost 50 bp per side [us]; fully invested", sixty.lines()[1])
+        for res in (sma, sixty):
+            text = "\n".join(res.lines())
+            self.assertEqual(res.lines()[3], res.sample_end.line())
+            self.assertEqual(res.lines()[4], "no comparison and no outcome on these lines: S-4 compares the "
+                                             "challenger with this P&L through strategy_lines(baselines={name: "
+                                             "pair()}) (⑨-4/2/a)")
+            self.assertNotRegex(text, r"\b(ADOPT|KEEP|REJECT|REVISE|INSUFFICIENT_DATA|win|not_won|borderline)\b")
+            self.assertEqual(res.unit, "⑨-4/2/d")
+        rates = np.full(len(self.ds), self.cash)
+        self.assertIn("cash: the caller's rate per price session", self.sma(cash_daily=rates).lines()[1])
+
+    def test_holdout_line_follows_the_comparison_sessions(self):
+        P, ds = price_panel(T=400, N=2, start=date(2025, 7, 1))
+        self.assertGreater(ds[-1], date(2027, 1, 1))
+        inside = [d for d in ds if d <= date(2026, 12, 31)][-30:]
+        for fn, kw in ((BL.sixty_forty_pnl, {}), (BL.sma200_pnl, {"cost_class": "us", "cash_daily": 0.0})):
+            with self.subTest(fn=fn.__name__):
+                touched = fn(P, ds, symbols=("SPY", "TLT"), challenger_dates=ds[-30:], **kw)
+                self.assertTrue(touched.sample_end.holdout_touched)
+                self.assertIn("HOLDOUT_TOUCHED", touched.lines()[3])
+                clean = fn(P, ds, symbols=("SPY", "TLT"), challenger_dates=inside, **kw)
+                self.assertFalse(clean.sample_end.holdout_touched)
+                self.assertEqual(clean.sample_end, S.check_sample_end(date(2026, 12, 31)))
+
+    def test_bad_inputs_refused(self):
+        P, iso, win, ds = self.P, self.iso, self.win, self.ds
+        P2 = P[:, [0, 2]]
+        bad_prices = {"zero": P.copy(), "negative": P.copy(), "nan": P.copy(), "inf": P.copy()}
+        bad_prices["zero"][5, 1] = 0.0
+        bad_prices["negative"][5, 1] = -1.0
+        bad_prices["nan"][5, 1] = np.nan
+        bad_prices["inf"][5, 1] = np.inf
+        cases = {
+            "60/40 reversed": lambda: self.sixty(symbols=("TLT", "SPY")),
+            "60/40 another bond": lambda: self.sixty(symbols=("SPY", "IEF")),
+            "60/40 KRX": lambda: self.sixty(symbols=("069500.KS", "152380.KS")),
+            "60/40 lower case": lambda: self.sixty(symbols=("spy", "tlt")),
+            "60/40 three columns": lambda: self.sixty(prices=P[:, :3], symbols=("SPY", "TLT", "GLD")),
+            "60/40 one session": lambda: self.sixty(prices=P2[:1], price_dates=iso[:1], challenger_dates=ds[:1]),
+            "cost class case": lambda: self.sma(cost_class="US"),
+            "cost class empty": lambda: self.sma(cost_class=""),
+            "cost class none": lambda: self.sma(cost_class=None),
+            "cost class number": lambda: self.sma(cost_class=50.0),
+            "cost class outside the table": lambda: self.sma(cost_class="KRX_LI_ETF"),
+            "prices strings": lambda: self.sma(prices=P.astype(str)),
+            "prices booleans": lambda: self.sma(prices=P > 100),
+            "prices objects": lambda: self.sma(prices=P.astype(object)),
+            "prices complex": lambda: self.sma(prices=P.astype(complex)),
+            "prices one-dimensional": lambda: self.sma(prices=P[:, 0], symbols=["SPY"]),
+            "prices three-dimensional": lambda: self.sma(prices=P[None]),
+            "symbols fewer than columns": lambda: self.sma(symbols=["SPY", "QQQ", "TLT"]),
+            "symbols duplicated": lambda: self.sma(symbols=["SPY", "SPY", "TLT", "GLD"]),
+            "symbols a string": lambda: self.sixty(symbols="SPY TLT"),
+            "symbols an array": lambda: self.sixty(symbols=np.array(["SPY", "TLT"])),
+            "symbol empty": lambda: self.sma(symbols=["SPY", " ", "TLT", "GLD"]),
+            "price dates short": lambda: self.sma(price_dates=iso[:-1]),
+            "price dates short, window inside": lambda: self.sma(price_dates=iso[:-1], challenger_dates=win[:-1]),
+            "price dates reversed": lambda: self.sma(price_dates=iso[::-1]),
+            "price dates duplicated": lambda: self.sma(price_dates=[iso[0]] + iso[:-1]),
+            "price dates datetime": lambda: self.sixty(price_dates=[datetime(d.year, d.month, d.day) for d in ds]),
+            "price dates compact": lambda: self.sixty(price_dates=[d.strftime("%Y%m%d") for d in ds]),
+            "sessions empty": lambda: self.sma(challenger_dates=()),
+            "session not a price session": lambda: self.sma(challenger_dates=(date(2016, 1, 2),)),
+            "session the first price session": lambda: self.sixty(challenger_dates=ds[:5]),
+            "session in the SMA-200 warm-up": lambda: self.sma(challenger_dates=ds[200:260]),
+            "sessions reversed": lambda: self.sma(challenger_dates=win[::-1]),
+            "session a datetime": lambda: self.sma(challenger_dates=(datetime(2016, 1, 4),)),
+            "session after the panel": lambda: self.sixty(challenger_dates=win + (date(2030, 1, 2),)),
+            "cash boolean": lambda: self.sma(cash_daily=True),
+            "cash string": lambda: self.sma(cash_daily="0.0001"),
+            "cash none": lambda: self.sma(cash_daily=None),
+            "cash nan": lambda: self.sma(cash_daily=float("nan")),
+            "cash inf": lambda: self.sma(cash_daily=float("inf")),
+            "cash array short": lambda: self.sma(cash_daily=np.zeros(len(ds) - 1)),
+            "cash array 2-D": lambda: self.sma(cash_daily=np.zeros((len(ds), 1))),
+            "cash array nan": lambda: self.sma(cash_daily=np.r_[np.zeros(len(ds) - 1), np.nan]),
+            "cash array booleans": lambda: self.sma(cash_daily=np.zeros(len(ds), dtype=bool)),
+            "SMA-200 panel too short": lambda: self.sma(prices=P[:201], price_dates=iso[:201],
+                                                         challenger_dates=ds[200:201]),
+        }
+        for name, prices in bad_prices.items():
+            cases[f"prices {name}"] = (lambda p: lambda: self.sma(prices=p))(prices)
+        for name, call in cases.items():
+            with self.subTest(case=name), self.assertRaises(BL.AdoptionInputError):
+                call()
+        self.assertTrue(issubclass(BL.AdoptionInputError, ValueError))
+        with self.assertRaisesRegex(BL.AdoptionInputError, "has no baseline P&L: it is not a price session after"):
+            self.sixty(challenger_dates=ds[:5])
+        with self.assertRaisesRegex(BL.AdoptionInputError, f"warm-up: its first P&L under the rule is {ds[201]}"):
+            self.sma(challenger_dates=ds[200:260])
+        short = self.sma(prices=P[:202], price_dates=iso[:202], challenger_dates=ds[201:202])   # one P&L: accepted
+        self.assertEqual(len(short.daily), 1)
+        self.assertEqual(short.lines()[2].split(": Sharpe ")[1][:3], "nan")
+
+    def test_results_are_immutable_and_inputs_untouched(self):
+        P_before, iso_before, rates = self.P.copy(), list(self.iso), np.full(len(self.ds), self.cash)
+        rates_before = rates.copy()
+        res = self.sma(cash_daily=rates)
+        sixty = self.sixty()
+        np.testing.assert_array_equal(self.P, P_before)
+        np.testing.assert_array_equal(rates, rates_before)
+        self.assertEqual(self.iso, iso_before)
+        for obj, name in ((res, "daily"), (res, "cost_bps"), (sixty, "name"), (res.sample_end, "holdout_touched")):
+            with self.subTest(field=name), self.assertRaises(FrozenInstanceError):
+                setattr(obj, name, None)
+        for value in (res.daily, res.sessions, res.symbols, sixty.daily):
+            self.assertIsInstance(value, tuple)
+        pnl = res.pair()[0]
+        pnl[:] = 0.0                                             # a copy: the result is unchanged
+        self.assertNotEqual(res.pair()[0][0], 0.0)
+        for proxy in (BL.SMA200_RULE, BL.SIXTY_FORTY_WEIGHTS):
+            with self.assertRaises(TypeError):
+                proxy["lookback"] = 210
+        self.assertEqual(dict(BL.SMA200_RULE), {"rule": "sma", "lookback": 200, "step": 21})
+        self.assertEqual(list(BL.SIXTY_FORTY_WEIGHTS.items()), [("SPY", 0.6), ("TLT", 0.4)])
+        self.assertEqual((BL.SIXTY_FORTY_STEP, BL.SIXTY_FORTY_COST_CLASS), (21, "us"))
+
+    def test_calls_have_no_file_network_or_process_effects_and_leave_the_harness_unchanged(self):
+        ST = self.ST
+
+        def run_all():
+            self.sma()
+            self.sixty()
+            self.sma(cash_daily=np.zeros(len(self.ds)), cost_class="krx_etf", challenger_dates=self.ds[201:])
+
+        run_all()                                                # warm the lazy import of the harness first
+        gate_before, table_before = copy.deepcopy(V.GATE), copy.deepcopy(V.COST_BP_PER_SIDE)
+        harness_before = (ST.trend_switch, ST.simulate, ST.summary, ST._rebalance_days, ST.BP, V.cost_bp, V.sharpe)
+        _RECORD["events"].clear()
+        _RECORD["thread"] = threading.get_ident()
+        _RECORD["active"] = True
+        try:
+            run_all()
+        finally:
+            _RECORD["active"] = False
+        self.assertEqual(_RECORD["events"], [])
+        self.assertEqual((V.GATE, V.COST_BP_PER_SIDE), (gate_before, table_before))
+        self.assertEqual(harness_before, (ST.trend_switch, ST.simulate, ST.summary, ST._rebalance_days, ST.BP,
+                                          V.cost_bp, V.sharpe))
+
+    def test_isolated_import_loads_no_strategies_history_config_or_env(self):
+        script = r'''
+import json, os, sys
+root = sys.argv[1]
+def guard(event, args):
+    if event in ("socket.connect", "socket.getaddrinfo"):
+        raise PermissionError("network refused")
+    if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
+        path = os.path.abspath(os.fsdecode(args[0])).replace("\\", "/")
+        if "asset_expansion/cache" in path or any(p.startswith(".env") for p in path.split("/")):
+            raise PermissionError("protected path refused")
+sys.addaudithook(guard)
+sys.path.insert(0, root)
+import core.adoption.baselines as B
+loaded = sorted(m for m in sys.modules if m in ("config", "dotenv") or m == "core" or m.startswith("core."))
+print(json.dumps({"loaded": loaded, "file": os.path.abspath(B.__file__)}))
+'''
+        proc = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(ROOT)], capture_output=True, text=True,
+                              timeout=180, cwd=str(ROOT))
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(Path(out["file"]).resolve(), BASELINES.resolve())
+        self.assertEqual(set(out["loaded"]), {"core", "core.quant", "core.quant.validate", "core.quant.gate_stats",
+                                              "core.adoption", "core.adoption.strategy_rules",
+                                              "core.adoption.baselines"})
+
+    def test_imports_are_narrow_and_the_harness_is_only_called(self):
+        tree = ast.parse(BASELINES.read_text(encoding="utf-8"))
+        top = {n.module for n in tree.body if isinstance(n, ast.ImportFrom)}
+        top |= {a.name for n in tree.body if isinstance(n, ast.Import) for a in n.names}
+        self.assertEqual(top, {"__future__", "collections.abc", "dataclasses", "datetime", "types", "numpy",
+                               "core.adoption.strategy_rules", "core.quant"})
+        quant = {a.name for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == "core.quant"
+                 for a in n.names}
+        self.assertEqual(quant, {"validate"})
+        nested = [(f.name, n.module, tuple(a.name for a in n.names)) for f in ast.walk(tree)
+                  if isinstance(f, ast.FunctionDef) for n in ast.walk(f) if isinstance(n, (ast.Import, ast.ImportFrom))]
+        self.assertEqual(nested, [("_strategies", "core.quant", ("strategies",))])
+        code = ast.parse(code_only(BASELINES))
+        bad = []
+        for node in ast.walk(code):
+            targets = []
+            if isinstance(node, (ast.Assign, ast.Delete)):
+                targets = node.targets
+            elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+                targets = [node.target]
+            for t in targets:
+                for sub in ast.walk(t):
+                    if isinstance(sub, (ast.Attribute, ast.Subscript)) and re.search(
+                            r"\b(S|V|ST|strategies|validate|GATE|COST_BP_PER_SIDE)\b", ast.unparse(sub.value)):
+                        bad.append(ast.unparse(t))
+            if isinstance(node, (ast.Global, ast.Nonlocal)):
+                bad.append("global/nonlocal")
+            if isinstance(node, ast.Call):
+                f = node.func
+                if isinstance(f, ast.Name) and f.id in ("setattr", "delattr", "exec", "eval", "open", "__import__"):
+                    bad.append(f.id)
+                if (isinstance(f, ast.Attribute) and f.attr in ("update", "pop", "popitem", "clear", "setdefault")
+                        and re.search(r"\b(S|V|GATE|COST_BP_PER_SIDE)\b", ast.unparse(f.value))):
+                    bad.append(ast.unparse(f))
+        self.assertEqual(bad, [])
+        text = code_only(BASELINES)
+        for call in ("S.trend_switch(", "S.simulate(", "S.summary(", "S._rebalance_days(", "V.cost_bp(",
+                     "V.COST_BP_PER_SIDE", "V.sharpe(", "check_sample_end("):
+            self.assertIn(call, text)
+        numbers = {n.value for n in ast.walk(code) if isinstance(n, ast.Constant)
+                   and isinstance(n.value, (int, float)) and not isinstance(n.value, bool)}
+        self.assertFalse(numbers & {50.0, 3.0, 35.0, 10.0, 5.0, 0.95, 2000, 11, 210, 252}, numbers)
+
+    def test_docstrings_map_each_function_to_criteria_and_rulings(self):
+        want = {"sma200_pnl": ("criteria 2.3", "M-4", "S-4", "trend_switch"),
+                "sixty_forty_pnl": ("criteria 2.3", "M-4", "B-Q7", "S-4")}
+        public = {n for n in dir(BL) if callable(getattr(BL, n)) and not n.startswith("_")
+                  and getattr(getattr(BL, n), "__module__", "") == BL.__name__ and not isinstance(getattr(BL, n), type)}
+        self.assertEqual(public, set(want))
+        for name, tokens in want.items():
+            for token in tokens:
+                with self.subTest(function=name, token=token):
+                    self.assertIn(token, getattr(BL, name).__doc__ or "")
+        for token in ("MODEL_ADOPTION_CRITERIA_DRAFT_2026-11-04.md", "M-21", "B-Q7", "HARNESS_SOURCES"):
+            self.assertIn(token, BL.__doc__)
+
+
 class ScopeGuards(unittest.TestCase):
     def test_no_file_network_or_process_effects(self):
         a, inc = pair()
@@ -1150,7 +1512,8 @@ print(json.dumps({"loaded": loaded, "file": os.path.abspath(S.__file__)}))
                 self.assertEqual(names, {"validate", "gate_stats"})
             else:
                 self.assertEqual(mods, set())
-        self.assertEqual(sorted(p.name for p in PACKAGE.glob("*.py")), ["__init__.py", "strategy_rules.py"])
+        self.assertEqual(sorted(p.name for p in PACKAGE.glob("*.py")),
+                         ["__init__.py", "baselines.py", "strategy_rules.py"])   # baselines: ⑨-4/2/d
 
     def test_module_never_edits_or_monkeypatches_the_gate(self):
         tree = ast.parse(code_only(MODULE))

@@ -18,6 +18,11 @@ collected lines it names one of the criteria 6.1 outcomes, under the owner's ans
 2026-11-11, or names none (`NO_OUTCOME`, with the reason) where the criteria and the module leave the case
 undecided. Every outcome is provisional. See the section "⑨-4/2/c" below.
 
+**⑨-4/2/d** (2026-12-01) adds `core/adoption/baselines.py`: the daily P&L of the two baselines criteria 2.3
+defines and the repository did not compute, SMA-200 and 60/40 (B-Q7 of 2026-11-11), on the challenger's comparison
+sessions, so that S-4 can compare the challenger with them. It calls the frozen `core.quant.strategies` and never
+edits it, runs no comparison and names no outcome. See the section "⑨-4/2/d" below.
+
 ## Sources and rulings
 
 - Criteria: `docs/nautilus_bridge/MODEL_ADOPTION_CRITERIA_DRAFT_2026-11-04.md` (commits `c96f338`, `c814d22`),
@@ -503,6 +508,201 @@ four changed files' source hashes moved; `tests.compliance_acceptance` and `test
 OK; `compile()` and `ast.parse(feature_version=(3, 10))` of the module and its test pass under Python 3.11.17 and
 3.12.3; `git diff --check` is clean. Not verified: the CI matrix, any real gate verdict, P&L or N_raw count.
 
+## ⑨-4/2/d: baseline P&L, SMA-200 and 60/40 (2026-12-01)
+
+### The rulings
+
+- Roadmap row (`docs/nautilus_bridge/REMAINING_WORK_2026-11-24.md`, section 2.6), verbatim: "⑨-4/2/d | 채택 전략
+  점검: 기준전략 손익(SMA-200, 60/40). ⑨-4/2/a~c 다음 단위. 동결 하네스는 부르기만 함".
+- Criteria 2.3, approved as written by M-4 (verbatim: "M-4 = (가) 초안 2.3 표 그대로 [권고]"). The rows and
+  definitions this unit applies, verbatim:
+
+  | 계열 | PROPOSAL 기준전략 (2.3 표) |
+  | --- | --- |
+  | trend_switch (E1) | 동일가중, SMA-200(아래 정의). US 묶음은 60/40 추가 |
+  | risk_parity (E3) | 동일가중. US 묶음은 60/40 추가 |
+
+  - "**SMA-200:** `strategies.trend_switch(rule="sma", lookback=200, step=21)` 하나로
+    고정합니다(`core/quant/strategies.py:162`). 200은 E1 격자의 lookback(126, 210, 252)에 없는 값이라 도전자 격자의
+    원소가 아닙니다(`docs/asset_expansion_study.py:274`). 함수 기본값 210(Faber 10개월)은 격자 안에 있어 쓰지
+    않습니다."
+  - "**60/40:** SPY 60%, TLT 40%입니다. 두 자산은 이미 US 묶음에 있습니다(`docs/asset_expansion_study.py:243`).
+    21세션마다 리밸런싱하고, 표 비용 `us`(`core/quant/validate.py:78`)와 아래의 같은 현금 관례를 씁니다. **구현
+    없음:** ... `strategies.simulate`에 고정 비중을 넣으면 비용 없는 매일 리밸런싱이 됩니다 ... 그래서 새 코드가
+    필요합니다."
+  - "KRX 묶음의 60/40(예: `069500.KS`와 `152380.KS`, `docs/asset_expansion_study.py:244`)은 넣지 않았습니다."
+  - "PROPOSAL: 채택 비교는 두 쪽에 같은 현금 관례를 씁니다(결정 4)."
+- B-Q7 of 2026-11-11 (`docs/nautilus_bridge/OWNER_RULINGS_LOG.md`, section "결정 요청 P·A·B·C·D 묶음에 대한 답
+  "전부승인""), the row verbatim:
+
+  | 번호 | 내용 | 권장 (원문) |
+  | --- | --- | --- |
+  | B-Q7 | 비교용 60/40 전략의 계산 | 21거래일마다 다시 맞추고, 실제 사고판 만큼만 비용을 뗌. 기준전략이 실제보다 약하면 새 전략이 쉽게 이깁니다. |
+
+  The owner answered "전부승인"; the log's reading, verbatim: "기준전략 단위에서 Q7(21거래일 리밸런싱, 실제 거래분에만
+  비용)을 적용합니다."
+- M-21 (가): the new baseline code goes in a new module outside the Nautilus fingerprint (`core/adoption/`).
+
+### What it does
+
+`core/adoption/baselines.py` (new). Both functions return a frozen `BaselinePnl`: the net daily P&L on the
+challenger's comparison sessions (`daily`, `sessions`), the cost class and its table rate, what the unallocated
+fraction earned, the first session whose P&L the rule decides, the amount traded (sum of |dw|), the cost, the number
+of scheduled rebalance sessions, Sharpe (`validate.sharpe`), total return and maximum drawdown
+(`strategies.summary`), and the holdout line (`check_sample_end` of the last session). `lines()` prints them;
+`pair()` gives `(daily_pnl, sessions)` in the form `strategy_lines(baselines={name: pair})` takes for S-4.
+
+| Function | Rule | Computation |
+| --- | --- | --- |
+| `sma200_pnl(prices, price_dates, *, symbols, cost_class, cash_daily, challenger_dates)` | 2.3 SMA-200; M-4 | `strategies.trend_switch(P, rule="sma", lookback=200, step=21)` on the caller's T x N closes (the challenger's sleeves), then `strategies.simulate(P, W, cost_bps=validate.cost_bp(cost_class), cash_daily=cash_daily)`, restricted to `challenger_dates`. Equal, value for value, to calling the two harness functions directly. |
+| `sixty_forty_pnl(prices, price_dates, *, symbols, challenger_dates)` | 2.3 60/40; M-4, B-Q7 | SPY 0.60, TLT 0.40 at price session 0 and every 21st session after it (`strategies._rebalance_days(T, 21, 0)`); in between the weights drift with prices, so nothing is traded; on a rebalance session the amount traded is the sum of \|target - drifted weight\|, and the first purchase (1.0) is a trade. Gross P&L of that weight path: `strategies.simulate(P, W, cost_bps=0.0, cash_daily=0.0)`; net P&L: minus the amount traded at the table rate `us` on that session only. |
+
+The only new constants are the criteria 2.3 definitions (`SMA200_RULE` lookback 200 and step 21, `SIXTY_FORTY_WEIGHTS`
+SPY 0.6 and TLT 0.4, `SIXTY_FORTY_STEP` 21, `SIXTY_FORTY_COST_CLASS` "us"), stored as read-only values; the rates
+are read from `validate.COST_BP_PER_SIDE` (`us` 50 bp, `krx_etf` 3 bp per side).
+
+Printed form (synthetic input from the test's seeded panel; the comparison window is the last 756 sessions):
+
+```
+⑨-4/2/d baseline SMA-200 [S-4 baseline (criteria 2.3, M-4)]: strategies.trend_switch(rule='sma', lookback=200, step=21), then strategies.simulate; the trend_switch (E1) family's baseline (criteria 2.3)
+baseline SMA-200 on SPY, QQQ, TLT, GLD: cost 50 bp per side [us]; cash 0.000119048 per session on the unallocated fraction (criteria 2.3: the challenger's convention); first P&L under the rule 2011-10-11
+baseline SMA-200 net daily P&L on 756 sessions 2013-02-01..2015-12-25: Sharpe 2.0679, total return +59.7568%, max drawdown -5.8710%; traded 6.7500 (sum of |dw|) with 36 scheduled rebalance sessions, cost 3.3750%
+holdout (M-14): sample ends 2015-12-25, on or before 2026-12-31
+no comparison and no outcome on these lines: S-4 compares the challenger with this P&L through strategy_lines(baselines={name: pair()}) (⑨-4/2/a)
+⑨-4/2/d baseline 60/40 [S-4 baseline (criteria 2.3, M-4)]: SPY 0.60, TLT 0.40, put back to these weights every 21 sessions from the first price session, weights drifting with prices in between; costs on the traded amount only (B-Q7); the baseline of trend_switch (E1) and risk_parity (E3) on the US bundle (criteria 2.3)
+baseline 60/40 on SPY, TLT: cost 50 bp per side [us]; fully invested: no unallocated fraction, so the cash convention of criteria 2.3 applies to none; first P&L under the rule 2011-01-04
+baseline 60/40 net daily P&L on 756 sessions 2013-02-01..2015-12-25: Sharpe 1.0908, total return +48.5103%, max drawdown -21.5946%; traded 1.1566 (sum of |dw|) with 36 scheduled rebalance sessions, cost 0.5783%
+holdout (M-14): sample ends 2015-12-25, on or before 2026-12-31
+no comparison and no outcome on these lines: S-4 compares the challenger with this P&L through strategy_lines(baselines={name: pair()}) (⑨-4/2/a)
+```
+
+Passed to `strategy_lines` as `baselines={"SMA-200": sma.pair(), "60/40": sixty.pair()}`, the same run prints
+"S-4 vs SMA-200: dSR -0.6918, LW p 0.8415 ... -> not_won" and "S-4 vs 60/40: dSR +0.2853, LW p 0.218 ... -> not_won",
+and `strategy_outcome(gate_verdict="PASS", ...)` names KEEP (criteria 6.1). The dates are synthetic weekdays.
+
+### How each rule is applied
+
+- **SMA-200 is the frozen function, called.** The weights are `trend_switch` with exactly `rule="sma"`,
+  `lookback=200`, `step=21` (never the default 210, which is in the E1 grid), and the P&L is `simulate`'s. A test
+  checks value-for-value equality with direct calls and that the default lookback gives another series.
+- **60/40 rebalances every 21 sessions and pays only on what it trades (B-Q7).** Between rebalances the weights
+  drift with prices (no trade, no cost). On a rebalance session the traded amount is how far the drifted weights are
+  from 0.60/0.40, charged at the `us` rate; every other session pays nothing. A test checks the P&L against an
+  independent share-count computation (shares fixed at each rebalance, weights from the holdings' values) within
+  1e-15, that cost appears on rebalance sessions only, that the series differs from fixed weights in `simulate`
+  (the daily, costless rebalance the criteria warn about), and that a flat price path pays only its entry.
+- **Same cash convention (criteria 2.3, M-4).** The SMA-200 holds 1/N per sleeve that is on and the rest in cash;
+  the cash rate is a required caller input (`cash_daily`, a number or one rate per price session), the challenger's
+  own, and `simulate` pays it on the unallocated fraction as it does for the challenger. The 60/40 is always fully
+  invested, so no fraction earns cash.
+- **Table cost.** The 60/40 always pays the `us` row. The SMA-200 pays the row the caller names; an unknown row
+  (including `KRX_LI_ETF`, which `validate.cost_bp` maps but the table does not hold) is refused. No cost number is
+  taken from the caller.
+- **The comparison sessions are the challenger's.** P&L index k is held over price sessions k to k + 1 and dated
+  price session k + 1 (the `simulate` convention the Lab uses, `strategy_workflow.py`: `dates = pn.dates[1:]`). Each
+  of `challenger_dates` must be a price session after the first; for the SMA-200 it must also be on or after its
+  first decided P&L (price session 201), since the sessions before are a cash-only warm-up. The P&L is the
+  baseline's own on those sessions; nothing is trimmed or filled.
+- **Holdout (M-14).** Each result carries `check_sample_end` of its last comparison session and prints it.
+- **Refused (`AdoptionInputError`, as in the earlier units):** prices that are not a T x N integer or float matrix
+  (strings, booleans, complex, objects, one or three dimensions), non-finite or non-positive prices, symbols that are
+  not a tuple or list, empty, duplicated or not one per column, price dates that are not strictly increasing ISO
+  dates (a `datetime` or compact string included) or not one per row, an unknown cost class, a cash rate that is a
+  boolean, a string, non-finite, of the wrong length or two-dimensional, a comparison session that is empty,
+  unordered, a `datetime`, not a price session, the first price session or in the SMA-200 warm-up, an SMA-200 panel
+  shorter than 202 sessions, and for the 60/40 any columns other than ("SPY", "TLT") in that order (the KRX 60/40
+  is not in criteria 2.3).
+
+### Readings (where the text needed one)
+
+- **SMA-200 cost.** Criteria 2.3 names the table cost `us` for the 60/40 only. The SMA-200 runs on the
+  challenger's sleeves, so this unit charges the table row of the challenger's venue, named by the caller (owner
+  question 1).
+- **SMA-200 between decisions.** `trend_switch` holds 1/N per sleeve and `simulate` keeps those weights constant
+  between the 21-session decisions, which is a costless daily rebalance to 1/N; the E1 challenger's P&L is computed
+  the same way. B-Q7 is about the 60/40, and the log applies it to the 60/40 only; the SMA-200 is the frozen
+  function as criteria 2.3 fixes it (owner question 2).
+- **Calendar phase.** Both calendars count from the price panel the caller gives: the 60/40 from its first session,
+  the SMA-200 from its session 200 (as `trend_switch` does). The caller passes the panel the challenger was run on
+  (owner question 3).
+- **Entry.** The 60/40's first purchase is a trade and is charged on the first P&L session, as `simulate` charges
+  the SMA-200's first entry. It is inside the comparison only if the comparison starts at the panel's second
+  session (owner question 4).
+- **Warm-up refused.** A comparison session before the SMA-200's first decided P&L is refused rather than compared
+  with the warm-up book, which holds only cash (owner question 5).
+- **Not decided here.** Which baselines a registration must name, and "all win" across several (criteria 3.2 item 2,
+  S-4: each registered baseline), belong to the registration unit; `strategy_lines` already compares each one it is
+  given. The KRX 60/40 stays out (criteria 2.3, M-4).
+
+### Owner questions (⑨-4/2/d)
+
+1. The SMA-200 pays the table rate of the cost class of the challenger's sleeves (for example `us` for SPY, QQQ, TLT,
+   GLD and `krx_etf` for the KRX sleeves), named by the caller. Is that the cost you meant for the SMA-200?
+2. Between its 21-session decisions the SMA-200 keeps 1/N weights constant, as the frozen `trend_switch` and
+   `simulate` do for the E1 challenger itself; B-Q7 (weights drift, cost only on trades) is applied to the 60/40
+   only. Keep it so, or should the SMA-200 drift too (it would then no longer be the frozen function criteria 2.3
+   names)?
+3. The 21-session calendars count from the start of the price panel the challenger was run on. Is that the start
+   you want, or should the 60/40 be anchored elsewhere (for example the first comparison session or month ends)?
+4. The 60/40's first purchase is charged as a trade (cost on 1.0 of turnover), like the SMA-200's first entry. Keep?
+5. Comparison sessions before the SMA-200's first decision (the first 201 price sessions of the panel) are refused.
+   Keep, or compare them against the warm-up's cash?
+
+None of these changes a threshold, gate, verdict or ruling; each is a reading of text that does not say.
+
+### Imports and effects
+
+- At module level `core/adoption/baselines.py` imports only `core.quant.validate` and
+  `core.adoption.strategy_rules` (which imports `validate` and `gate_stats`). Importing it loads no
+  `core.quant.strategies`, `history`, `config` or `dotenv` (checked in an isolated `python -I` subprocess).
+- `core.quant.strategies` is imported inside the two functions, when a baseline is computed. It is the frozen
+  harness criteria 2.3 names and is a gate-package harness source (`HARNESS_SOURCES`); it imports
+  `core.quant.history`, which imports `config`, and in a development build `config` loads `.env` as the Lab does.
+  The module itself reads no key, file, clock, environment or network; after that import a run opens no file and
+  makes no network or process call (audit-hook test), and `validate.GATE`, the cost table and the harness functions
+  are the same objects with the same values afterwards.
+- `strategy_rules.py` is unchanged except one docstring sentence (below); its imports are unchanged.
+
+### What changed in the earlier units' text
+
+- `strategy_rules.py` docstring: "the baselines' own P&L ... are later units" now says the SMA-200 and 60/40 P&L is
+  `core.adoption.baselines` and that S-4 takes it as a series. `core/adoption/__init__.py` lists the new module.
+- Test module: its docstring names ⑨-4/2/d, and the package file list in
+  `test_module_imports_only_validate_and_gate_stats` now includes `baselines.py`.
+- Unchanged: every threshold, status, number and printed line of ⑨-4/2/a to /c.
+
+### Verification (local, synthetic, Linux, Python 3.13.18)
+
+- `tests.adoption_strategy_rules_acceptance`: **57 tests** (46 before; 11 added in the class `BaselinePnlLines`, and
+  one scope test extended), OK in 7.595 s, 7.645 s and 8.428 s on the final code, and with
+  `-W error::RuntimeWarning` in 7.364 s.
+- The new tests: SMA-200 equal to direct `trend_switch` + `simulate` calls (scalar and per-session cash, `us` and
+  `krx_etf`, the first decided session accepted), the default lookback 210 differing; 60/40 equal to an independent
+  share-count computation within 1e-15, cost only on rebalance sessions, the entry charged, a flat path paying only
+  its entry, fixed weights in `simulate` differing; both results feeding S-4 through `strategy_lines` with lines
+  equal to direct `lw_compare` calls, and `strategy_outcome` reading them; the printed lines pinned and free of
+  outcome words; the holdout line on both sides of 2027-01-01; 49 bad inputs refused, with the two warm-up and
+  first-session messages checked; immutability and untouched inputs; no file, network or process events after the
+  harness import, and the gate, cost table and harness unchanged; the isolated import; the import set and that the
+  module never assigns into or monkeypatches the harness or the gate and hard-codes no table rate; docstrings mapped
+  to criteria 2.3, M-4, B-Q7 and M-21.
+- Mutation run (in place from a backup, restored and checked by SHA-256): 27 single-change mutants of the new module
+  (lookback 210, either step 42, weights 0.5/0.5, cost class `krx_etf`, no drift, cost on drift, no entry cost,
+  traded against the undrifted weights, warm-up unchecked, the date index off by one, the first session accepted,
+  cash ignored, cost class or column order or positive prices or cash length or duplicate symbols or the price-date
+  count unchecked, the holdout on the first session, rebalances or traded over the whole panel, the panel-length
+  bound off by one, the first decided session off by one, Sharpe from another formula, a 1 bp rate, non-finite cash
+  accepted). The first run killed 25; the two survivors were an unchecked message (the first price session was still
+  refused, by the warm-up check) and a gap (price dates one short with the comparison window inside them were
+  accepted and misdated). Two assertions were added and the second run killed 27 of 27.
+- Also run: `tests.strategy_exposure_acceptance` and `tests.ar1_decay_acceptance` (the harness's own users), 9
+  tests OK. `compile()` and `ast.parse(feature_version=(3, 10))` of the three module files and the test pass under
+  Python 3.11.18, 3.12.3 and 3.13.18 (compilation only; Python 3.10 was not available); `git diff --check` is clean.
+
+Not verified here: the CI matrix (Windows, Python 3.10 to 3.12 and 3.14 execution), any real price panel, real SPY
+or TLT closes, and any caller: nothing in the app, Lab or R3 calls these functions yet. `tools.compliance.check` was
+not run and the source-review baseline was not refreshed (the main session does that once per bundle).
+
 ## CI and compliance
 
 - `.github/workflows/runtime-smoke.yml`: `core/adoption/**` and the test file appended to the pull-request paths
@@ -515,16 +715,23 @@ OK; `compile()` and `ast.parse(feature_version=(3, 10))` of the module and its t
   in the paths filter. FACTS gains a row for the outcome assembly and the sentences it made false are corrected;
   the source-review baseline is refreshed again for documents 1 to 20, with no policy text change (still no data
   flow, storage, transfer or user-facing surface).
+- ⑨-4/2/d: no workflow change. The new tests are in the module CI already runs, and `core/adoption/**` (which
+  covers `baselines.py`) is already in the paths filter. FACTS gains a row for the baseline P&L and its closing
+  sentence, which listed the baselines as not implemented, is corrected. The source-review baseline is not refreshed
+  in this unit (the main session refreshes it once per bundle), so `tools.compliance.check --check` is expected to
+  report the changed sources until then. No policy text changes: the module adds no data collection, storage,
+  transfer or user-facing surface; calling it imports the harness, which loads `config` as the Lab does.
 
 ## Next units
 
-Outcome assembly is done (⑨-4/2/c, above). Owner questions from it: the order of B-Q1 against B-Q3 and against
+Outcome assembly is done (⑨-4/2/c, above), and so is the baseline P&L for SMA-200 and 60/40 (⑨-4/2/d, above;
+its owner questions are in that section). Owner questions from ⑨-4/2/c: the order of B-Q1 against B-Q3 and against
 a gate REVISE or INSUFFICIENT_DATA (steps 1a to 1c, 5 and 6), whether a lost or borderline S-4 with short power is
 KEEP rather than INSUFFICIENT_DATA, and whether a NOT_RUN S-3 or S-7 is INSUFFICIENT_DATA under 4.0 rule 5. Still
 to come: S-5/S-6 wrappers (until then an ADOPT does not cover them: its basis, `not_covered` and last line say so,
-and neither the ADOPT nor `replaces_incumbent` is actionable), the SMA-200 and 60/40 baselines (B-Q7 of 2026-11-11: rebalanced every 21
-trading days, costs only on what is traded), forecast rules (B-Q4: decided by the existing DM test, Clark-West
-printed as a reference line only), risk rules with the exact zero-violation LR, D-4, and the registration loader
-(`docs/adoption/registrations/<card_id>.json`, M-15; B-Q5: all 12 items required, Claude drafts and the owner
-reviews and commits, R-FAM and L-FAM both written). Connecting the outcome to the R3 recorder (an R-FAM count from
-the registry) and lifting the provisional label belong to ⑨-3c and ⑨-3d.
+and neither the ADOPT nor `replaces_incumbent` is actionable), forecast rules (B-Q4: decided by the existing DM
+test, Clark-West printed as a reference line only; roadmap ⑨-4/2/e), risk rules with the exact zero-violation LR,
+D-4, and the registration loader (`docs/adoption/registrations/<card_id>.json`, M-15; B-Q5: all 12 items required,
+Claude drafts and the owner reviews and commits, R-FAM and L-FAM both written; it is also where a registration
+names its baselines, criteria 3.2 item 2). Connecting the outcome to the R3 recorder (an R-FAM count from the
+registry) and lifting the provisional label belong to ⑨-3c and ⑨-3d.
