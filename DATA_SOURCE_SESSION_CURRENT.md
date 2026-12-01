@@ -12,13 +12,13 @@ reason: milestone
 from: claude
 task: data-source
 cycle: 2026-11-24
-done_ids: DS-11, DS-12, DS-13, DS-1/2
+done_ids: DS-11, DS-12, DS-13, DS-1/2, DS-14
 next_ids: DS-5a
-updated_at: 2026-12-01T18:50:00+09:00
+updated_at: 2026-12-01T19:40:00+09:00
 stale_after_hours: 3
 waiting_on: owner, main
 work_branch: claude/ds-stage2-events-20261201
-work_commit: 3b731c6
+work_commit: 6ffc9b7
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -30,10 +30,16 @@ handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
 
+## DATA_SOURCE (Claude) DS-14 — 2026-12-01T19:40+09:00
+
+- `claude/ds-stage2-events-20261201` @ 6ffc9b7: stage2_events에 시간 기준 둘 (live_as_of / replay_as_of, 섞으면 Stage2Error, 일반 as_of 없앰), available_at(row) (EDGAR acceptance 그대로, 날짜만이면 다음 날 00:00 뉴욕·서울), filing_articles (공시당 한 건, origin_id = 접수번호, DIDM pipeline 필드 이름), 표 열 refs → origin_ids + first_visible_at·time_basis, CLI --time-basis. 문서 STAGE2_EVENTS_V0 8절 (생존 편향 명시).
+- 검사: tests.didm_stage2_replay_acceptance 21 + stage2_events 22 OK, 한 줄 변형 15개 모두 잡힘, tests/didm_* 608 OK, runtime-smoke 등록. 준법 --check는 기존대로 실패 (기준선 갱신은 메인 몫).
+- 남은 것: origin_id 이름 계약은 DIDM-S2/b (cf2c946)가 병합되면 pipeline 문서에서 자동 대조 가능. 정정공시 충격 중복 (E2E_V0 2.2 드러난 것 1)은 DIDM_DEV 규칙.
+
 ## DATA_SOURCE (Claude) 현재 상태 · 대기 — 2026-12-01T18:50+09:00
 
 - 브랜치 `claude/ds-stage2-events-20261201` @ 3b731c6 (integration2 7d3338b 위): DS-11 520678e, DS-12 4bf993d, DS-13 c1f4787, DS-1/2 3b731c6. 모두 push됨, 미커밋 변경 없음, PR 없음 (통합은 메인).
-- 메인 12-01 답: DS-1/2 (a)~(e)는 WORKBOARD 소유자 표 (OA-62 갱신)로 소유자에게 전달. 다음 일은 메인의 ⑨-4/2/d, ⑨-3a/recorder/1/payload가 끝난 뒤 배정 (후보: ⑨-4/2/e 예측 규칙 줄, 또는 data.gdeltproject.org가 열리면 GKG 테마 이름 대조). 그때까지 새 일 시작하지 않음.
+- 메인 12-01 답: DS-1/2 (a)~(e)는 WORKBOARD 소유자 표 (OA-62 갱신)로 소유자에게 전달. 다음 일은 메인의 ⑨-4/2/d, ⑨-3a/recorder/1/payload가 끝난 뒤 배정 (후보: ⑨-4/2/e 예측 규칙 줄, 또는 data.gdeltproject.org가 열리면 GKG 테마 이름 대조). 그때까지 새 일 시작하지 않음. (12-01 19:40 DS-14 배정·완료)
 - 소유자 답에 따라 생길 일: (d) 예 → massive-news·alpaca-news 행만 지우는 일회성 명령 (append-only 저장소 예외, 새 항목). (a)·(b) 예 → NEW_SOURCES_PLAN·COLLECTION_STATUS에 실측 결과와 제외 표시 반영.
 - 병합 뒤 할 일: payments P8 병합 시 ENV_ONLY_KEYS → RESEARCH_KEYS, PR ① 병합 시 OA-09 한 줄 main 기준 재전송, D10 명령 main 확인.
 
