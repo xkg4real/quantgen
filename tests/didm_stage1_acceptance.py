@@ -9,6 +9,7 @@ import io
 import json
 import random
 import tempfile
+from dataclasses import replace
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, datetime, timedelta, timezone
@@ -459,6 +460,141 @@ class Stage1Verdict(unittest.TestCase):
             stage1.evaluate(**dict(w, baselines={stage1.LM_KEY: w["baselines"][stage1.LM_KEY]}), registry=REGISTRY)
         with self.assertRaises(stage1.Stage1Error):
             stage1.evaluate(**dict(w, gold=w["gold"] + [w["gold"][0]]), registry=REGISTRY)
+
+
+class FilingGold(unittest.TestCase):
+    """DIDM-5/c: synthetic gold lines for filings, and the annotators' kappa split by the rule hint."""
+    EXAMPLES = ROOT / "tests/fixtures/didm/gold_filing_examples_v0.json"
+
+    def test_examples_pass_or_fail_validate_gold_as_stated(self):
+        doc = json.loads(self.EXAMPLES.read_text(encoding="utf-8"))
+        self.assertIn("Synthetic", doc["note"])
+        self.assertGreaterEqual(len(doc["accept"]), 12)
+        self.assertGreaterEqual(len(doc["reject"]), 12)
+        for case in doc["accept"]:
+            with self.subTest(case["case"]):
+                label = s.validate_gold(case["label"])
+                self.assertEqual(label.target_kind.value, "firm")
+                self.assertRegex(case["guide"], r"6\.[1-4]|same item")           # each one cites the guide's section
+        for case in doc["reject"]:
+            with self.subTest(case["case"]), self.assertRaises(s.SchemaError) as caught:
+                s.validate_gold(case["label"])
+            self.assertIn(case["expect"], str(caught.exception), case["case"])
+        self.assertGreaterEqual(len({case["expect"] for case in doc["reject"]}), 9)
+        names = [c["case"] for c in doc["accept"] + doc["reject"]]
+        self.assertEqual(len(set(names)), len(names))
+
+    def test_examples_cover_the_cases_of_the_guide(self):
+        doc = json.loads(self.EXAMPLES.read_text(encoding="utf-8"))
+        labels = [s.validate_gold(c["label"]) for c in doc["accept"]]
+        self.assertEqual({l.direction.value for l in labels}, {"+1", "-1", "0"})
+        self.assertEqual({l.claim_status for l in labels}, {"confirmed", "reported"})
+        self.assertEqual({l.market for l in labels}, {"EN", "KR"})
+        self.assertIn("none", {l.event_type.value for l in labels})
+        self.assertGreaterEqual(len({l.event_type.value for l in labels}), 5)
+        cases = " ".join(c["case"] for c in doc["accept"])
+        for word in ("amendment", "inquiry-answer-confirms", "inquiry-answer-denies", "inquiry-answer-undecided", "hint-none"):
+            self.assertIn(word, cases)
+        pairs = {(l.article_id, l.annotator_id) for l in labels}
+        self.assertEqual(len(pairs), len(labels))
+        guide = (ROOT / "docs/didm/LABELLING_GUIDE_V0.md").read_text(encoding="utf-8")
+        self.assertIn("gold_filing_examples_v0.json", guide)
+
+    def hinted_world(self):
+        """Items 0-399 carry a typed hint that both annotators mostly keep, 400-699 the hint "none" (they
+        choose from the text and disagree more), the rest no hint (news)."""
+        w = world(n=1000, seed=9, a_err=0.30, b_err=0.30)
+        key = lambda g: (g.article_id, g.entity_id)
+        hints = {}
+        for i, g in enumerate(w["gold"]):
+            if i < 400:
+                hints[key(g)] = g.event_type.value if g.event_type.value != "none" else "earnings"
+                w["annotator_a"][i] = replace(w["annotator_a"][i], event_type=s.EventType(hints[key(g)]))
+                other = "management" if hints[key(g)] != "management" else "earnings"
+                w["annotator_b"][i] = replace(w["annotator_b"][i],            # B keeps the hint 95% of the time
+                                              event_type=s.EventType(hints[key(g)] if i % 20 else other))
+            elif i < 700:
+                hints[key(g)] = "none"
+        return w, hints
+
+    def test_kappa_is_reported_separately_where_the_hint_is_none(self):
+        w, hints = self.hinted_world()
+        plain = stage1.evaluate(**w, registry=REGISTRY, bootstrap_resamples=120)
+        split = stage1.evaluate(**w, registry=REGISTRY, bootstrap_resamples=120, type_hints=hints)
+        part = split.info["type_hints"]
+        self.assertEqual((part["n_hint_typed"], part["n_hint_none"], part["n_no_hint"]), (400, 300, 300))
+        key = lambda g: (g.article_id, g.entity_id)
+        a = {key(g): g.event_type.value for g in w["annotator_a"]}
+        b = {key(g): g.event_type.value for g in w["annotator_b"]}
+        order = [key(g) for g in w["gold"]]
+        for name, members in (("hint_none", order[400:700]), ("hint_typed", order[:400]), ("no_hint", order[700:])):
+            want = m.cohen_kappa([a[k] for k in members], [b[k] for k in members])
+            self.assertAlmostEqual(part[f"kappa_event_type_{name}"], want, places=12, msg=name)
+        self.assertGreater(part["kappa_event_type_hint_typed"], 0.9)               # the hint makes them agree
+        self.assertLess(part["kappa_event_type_hint_none"], 0.6)                   # the text alone does not
+        overall = next(c.value for c in split.criteria if c.name.startswith("human kappa"))
+        self.assertTrue(part["kappa_event_type_hint_none"] < overall < part["kappa_event_type_hint_typed"])
+        self.assertEqual(part["annotator_a_follows_typed_hint"], 1.0)
+        self.assertAlmostEqual(part["annotator_b_follows_typed_hint"], 0.95, delta=0.02)
+        # reported, never gated: the verdict and every criterion are the same with and without hints
+        self.assertEqual((split.verdict, split.criteria), (plain.verdict, plain.criteria))
+        self.assertNotIn("type_hints", plain.info)
+        note = [n for n in split.notes if "hint none" in n]
+        self.assertEqual(len(note), 1)
+        self.assertIn("on 300 items", note[0])
+        self.assertIn("reported, not gated", note[0])
+        self.assertEqual([n for n in split.notes if "hint none" not in n], list(plain.notes))
+
+    def test_hint_edge_cases(self):
+        w, hints = self.hinted_world()
+        run_with = lambda h: stage1.evaluate(**w, registry=REGISTRY, bootstrap_resamples=120, type_hints=h)
+        with self.assertRaises(stage1.Stage1Error):
+            run_with({**hints, ("art-99999", "E:000"): "none"})               # not in the gold set
+        with self.assertRaises(stage1.Stage1Error):
+            run_with({**hints, next(iter(hints)): "2.02"})                    # an item code is not a type
+        empty = run_with({}).info["type_hints"]
+        self.assertEqual((empty["n_hint_none"], empty["n_hint_typed"], empty["n_no_hint"]), (0, 0, 1000))
+        self.assertIsNone(empty["kappa_event_type_hint_none"])                     # no items: undefined, not 1
+        self.assertIsNone(empty["annotator_a_follows_typed_hint"])
+        self.assertIn("undefined on 0 items", " ".join(run_with({}).notes))
+
+    def test_report_tool_reads_the_hint_file(self):
+        w, hints = self.hinted_world()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            write_inputs(folder, w)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(stage1_report.main(["--dir", str(folder)]), 0)
+            self.assertNotIn("hint none", out.getvalue())                          # no file, no extra line
+            (folder / "type_hints.jsonl").write_text(
+                "\n".join(json.dumps({"article_id": k[0], "entity_id": k[1], "event_type_hint": v}) for k, v in hints.items()),
+                encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(stage1_report.main(["--dir", str(folder)]), 0)
+        self.assertIn("event-type kappa where the rule gave no type (hint none): 0.", out.getvalue())
+        self.assertIn("on 300 items", out.getvalue())
+
+
+def write_inputs(folder: Path, w: dict) -> None:
+    def gold_row(g):
+        return {"article_id": g.article_id, "annotator_id": g.annotator_id, "market": g.market,
+                "source_tier": g.source_tier, "target_kind": g.target_kind.value, "entity_id": g.entity_id,
+                "is_subject": g.is_subject, "event_type": g.event_type.value, "direction": g.direction.value,
+                "is_new_event": g.is_new_event, "claim_status": g.claim_status,
+                "published_at": g.published_at.isoformat(), "received_at": g.received_at.isoformat()}
+    for name in ("annotator_a", "annotator_b", "gold"):
+        (folder / f"{name}.jsonl").write_text("\n".join(json.dumps(gold_row(g)) for g in w[name]), encoding="utf-8")
+    files = {"llm": w["llm"], **w["baselines"]}
+    for i, scorer in enumerate(files.values()):
+        (folder / f"s{i}.jsonl").write_text("\n".join(json.dumps(j.as_dict()) for j in scorer.judgements.values()),
+                                            encoding="utf-8")
+    spec = {"llm": {"model_version": stage1.LM_KEY, "file": "s0.jsonl"},
+            "baselines": {name: {"model_version": name, "file": f"s{i}.jsonl"} for i, name in enumerate(files) if name != "llm"}}
+    (folder / "scorers.json").write_text(json.dumps(spec), encoding="utf-8")
+    (folder / "links.jsonl").write_text(
+        "\n".join(json.dumps({"article_id": a, "entity_id": e}) for a, e in sorted(w["predicted_links"])), encoding="utf-8")
 
 
 class ReportTool(unittest.TestCase):

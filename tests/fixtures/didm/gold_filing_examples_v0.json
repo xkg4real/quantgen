@@ -1,0 +1,619 @@
+{
+  "note": "Synthetic gold lines for filings (LABELLING_GUIDE_V0 section 6, a draft). Invented companies and dates; no real filing. The line format is validate_gold, unchanged: there is no field for a memo, a stance or a rule hint.",
+  "accept": [
+    {
+      "case": "results-raised-outlook",
+      "guide": "6.2 rule 3: the outlook was raised",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "results-good-but-outlook-cut",
+      "guide": "6.2 rule 3: good quarter, outlook lowered -> -1",
+      "label": {
+        "article_id": "gold-fil-0002",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "-1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "revenue-and-profit-disagree-unclear",
+      "guide": "6.2 rules 3-4: cannot tell which side is larger -> 0",
+      "label": {
+        "article_id": "gold-fil-0003",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "0",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "hint-none-typed-by-the-annotator",
+      "guide": "6.1: the rule gave no type (Item 8.01); the annotator read the release and chose one",
+      "label": {
+        "article_id": "gold-fil-0004",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "supply_chain",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "hint-none-stays-none",
+      "guide": "6.1 and 6.2 rule 5: a filing that only attaches exhibits",
+      "label": {
+        "article_id": "gold-fil-0005",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "none",
+        "direction": "0",
+        "is_new_event": false,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "officer-leaves-without-successor",
+      "guide": "6.2 rule 5",
+      "label": {
+        "article_id": "gold-fil-0006",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "management",
+        "direction": "-1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    },
+    {
+      "case": "amendment-lowers-the-figures",
+      "guide": "6.3: a separate line; direction is the change against the first filing",
+      "label": {
+        "article_id": "gold-fil-0007",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "-1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-10T21:05:00Z",
+        "received_at": "2026-11-11T14:30:00Z"
+      }
+    },
+    {
+      "case": "amendment-fixes-a-typo",
+      "guide": "6.3: nothing changed -> 0 and not a new event",
+      "label": {
+        "article_id": "gold-fil-0008",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "0",
+        "is_new_event": false,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-10T21:05:00Z",
+        "received_at": "2026-11-11T14:30:00Z"
+      }
+    },
+    {
+      "case": "inquiry-answer-confirms-takeover",
+      "guide": "6.4: confirmed; being acquired -> +1",
+      "label": {
+        "article_id": "gold-fil-0009",
+        "annotator_id": "annotator-a",
+        "market": "KR",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "KR:000000",
+        "is_subject": true,
+        "event_type": "mergers_acquisitions",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-06T00:00:00+09:00",
+        "received_at": "2026-11-09T09:00:00+09:00"
+      }
+    },
+    {
+      "case": "inquiry-answer-denies-embezzlement",
+      "guide": "6.4: the denial is official (confirmed); a denied bad rumour -> +1",
+      "label": {
+        "article_id": "gold-fil-0010",
+        "annotator_id": "annotator-a",
+        "market": "KR",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "KR:000000",
+        "is_subject": true,
+        "event_type": "regulation_litigation",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-06T00:00:00+09:00",
+        "received_at": "2026-11-09T09:00:00+09:00"
+      }
+    },
+    {
+      "case": "inquiry-answer-denies-takeover",
+      "guide": "6.4: a denied good rumour -> -1",
+      "label": {
+        "article_id": "gold-fil-0011",
+        "annotator_id": "annotator-a",
+        "market": "KR",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "KR:000000",
+        "is_subject": true,
+        "event_type": "mergers_acquisitions",
+        "direction": "-1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-06T00:00:00+09:00",
+        "received_at": "2026-11-09T09:00:00+09:00"
+      }
+    },
+    {
+      "case": "inquiry-answer-undecided",
+      "guide": "6.4: under review -> reported, 0, not a new event",
+      "label": {
+        "article_id": "gold-fil-0012",
+        "annotator_id": "annotator-a",
+        "market": "KR",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "KR:000000",
+        "is_subject": true,
+        "event_type": "mergers_acquisitions",
+        "direction": "0",
+        "is_new_event": false,
+        "claim_status": "reported",
+        "published_at": "2026-11-06T00:00:00+09:00",
+        "received_at": "2026-11-09T09:00:00+09:00"
+      }
+    },
+    {
+      "case": "inquiry-answer-nothing-to-disclose",
+      "guide": "6.4: price move inquiry, nothing to disclose -> none, 0",
+      "label": {
+        "article_id": "gold-fil-0013",
+        "annotator_id": "annotator-a",
+        "market": "KR",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "KR:000000",
+        "is_subject": true,
+        "event_type": "none",
+        "direction": "0",
+        "is_new_event": false,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-06T00:00:00+09:00",
+        "received_at": "2026-11-09T09:00:00+09:00"
+      }
+    },
+    {
+      "case": "second-annotator-same-item",
+      "guide": "the same item by the other annotator, with a different direction (the adjudicator decides)",
+      "label": {
+        "article_id": "gold-fil-0003",
+        "annotator_id": "annotator-b",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "-1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      }
+    }
+  ],
+  "reject": [
+    {
+      "case": "memo-field",
+      "why": "the short memo of the guide lives in the labelling tool, not in the gold line",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z",
+        "memo": "outlook cut"
+      },
+      "expect": "unknown fields"
+    },
+    {
+      "case": "stance-field",
+      "why": "confirm/deny has no field in v0 (proposal: judgement v1)",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z",
+        "stance": "denies"
+      },
+      "expect": "unknown fields"
+    },
+    {
+      "case": "hint-field",
+      "why": "the rule hint travels in type_hints.jsonl, not in the gold line",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z",
+        "event_type_hint": "none"
+      },
+      "expect": "unknown fields"
+    },
+    {
+      "case": "amendment-field",
+      "why": "an amendment is a separate line; there is no flag",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z",
+        "amendment": true
+      },
+      "expect": "unknown fields"
+    },
+    {
+      "case": "direction-as-a-word",
+      "why": "direction is +1, -1 or 0",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "negative",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "unknown direction"
+    },
+    {
+      "case": "direction-as-a-number",
+      "why": "direction is a string",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": -1,
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "unknown direction"
+    },
+    {
+      "case": "direction-left-empty",
+      "why": "unknown is 0, never empty (guide 1.3)",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": null,
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "unknown direction"
+    },
+    {
+      "case": "claim-status-denied",
+      "why": "a denial by the company is confirmed (it is official); undecided is reported",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "denied",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "claim_status must be reported or confirmed"
+    },
+    {
+      "case": "claim-status-undecided",
+      "why": "only the two values",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "undecided",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "claim_status must be reported or confirmed"
+    },
+    {
+      "case": "new-event-as-text",
+      "why": "is_new_event is true or false",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": "no",
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "is_new_event must be a boolean"
+    },
+    {
+      "case": "item-code-as-type",
+      "why": "event_type is one of the 14 types or none, not a form item",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "2.02",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "unknown event_type"
+    },
+    {
+      "case": "two-types",
+      "why": "one line has one type; the title's side wins (guide 3)",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": [
+          "earnings",
+          "management"
+        ],
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "unknown event_type"
+    },
+    {
+      "case": "filer-missing",
+      "why": "a filing line always has its filer",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": null,
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "entity_id must be an identifier"
+    },
+    {
+      "case": "date-only",
+      "why": "times carry a timezone",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06"
+      },
+      "expect": "received_at"
+    },
+    {
+      "case": "tier-as-text",
+      "why": "source_tier is 1, 2 or 3",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": "official",
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "source_tier must be 1, 2 or 3"
+    },
+    {
+      "case": "market-as-country",
+      "why": "market is EN or KR",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "US",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "direction": "+1",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "market must be EN or KR"
+    },
+    {
+      "case": "missing-direction",
+      "why": "every field is required",
+      "label": {
+        "article_id": "gold-fil-0001",
+        "annotator_id": "annotator-a",
+        "market": "EN",
+        "source_tier": 1,
+        "target_kind": "firm",
+        "entity_id": "US:SYNH",
+        "is_subject": true,
+        "event_type": "earnings",
+        "is_new_event": true,
+        "claim_status": "confirmed",
+        "published_at": "2026-11-05T21:05:00Z",
+        "received_at": "2026-11-06T14:30:00Z"
+      },
+      "expect": "missing field: direction"
+    }
+  ]
+}
