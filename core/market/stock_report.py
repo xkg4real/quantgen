@@ -24,6 +24,8 @@ import json
 import math
 import re
 
+from core.research.qscore_display import NOMINAL_WEIGHTS, display_score, ready_component_keys
+
 FORMAT = "quantgen.stock-report/1"
 KST = timezone(timedelta(hours=9))
 EXTENSIONS = ("pdf", "png", "json", "csv")
@@ -71,6 +73,18 @@ TEXT = {
     "q_technical": ("Technical signals", "기술 신호"),
     "q_drawdown": ("Largest past fall", "최대 낙폭"),
     "q_tail_loss": ("Tail loss", "꼬리 손실"),
+    "q_valuation": ("Valuation", "가치 지표"),
+    "q_short": ("Short-sale share", "공매도 거래 비중"),
+    "q_orderbook": ("Order-book depth", "호가 잔량"),
+    "q_rebound": ("Short-term recovery", "단기 회복"),
+    "q_complete_label": ("Q-SCORE · full score", "Q-SCORE · 전체 점수"),
+    "q_partial_label": ("Q-SCORE · partial score", "Q-SCORE · 부분 점수"),
+    "q_coverage": ("Data coverage {coverage}% · compare only the same factors and basis",
+                   "자료 반영률 {coverage}% · 같은 항목과 기준끼리 비교하세요"),
+    "q_invalid_contract": ("The score format or calculation basis could not be confirmed; its numbers are hidden.",
+                           "점수 형식이나 계산 기준을 확인할 수 없어 숫자를 표시하지 않았어요."),
+    "q_current_reading": ("This score summarises the available factors; it is not a probability or a forecast.",
+                          "확인된 항목을 모아 본 점수예요. 확률이나 예측값은 아니에요."),
     "q_as_of": ("Score as of {date}", "점수 기준 {date}"),
     "q_daily": ("daily data", "일별 자료"),
     "q_note": ("{method} · experimental indicator · not investment advice", "{method} · 실험적 지표 · 투자 권유 아님"),
@@ -111,7 +125,7 @@ TEXT = {
     "asset_bond": ("Bond", "채권"),
 }
 
-Q_PARTS = (("technical", "q_technical"), ("drawdown", "q_drawdown"), ("tail_loss", "q_tail_loss"))
+Q_PARTS = tuple((key, "q_" + key) for key in NOMINAL_WEIGHTS)
 _REASONS = {"unsupported_instrument", "insufficient_history", "unverified_source", "adjusted_history_required",
             "daily_history_required", "stale_history", "flat_history"}
 _TAGS = re.compile(r"<[^>]+>")
@@ -201,6 +215,11 @@ class QScoreBox:
     reason: str = ""          # why there is no score (plain words)
     reason_code: str = ""
     methodology: str = ""
+    label: str = "Q-SCORE"
+    coverage_pct: float | None = None
+    coverage_status: str = ""
+    coverage_basis: str = ""
+    component_modes: tuple = ()
 
     @property
     def ready(self):
@@ -308,17 +327,27 @@ def qscore_box(score, language="ko", *, asset="domestic_stock"):
         return QScoreBox("absent", reason=text(lang, key), reason_code=code)
     method = clean(score.get("methodology") or "Q-SCORE", 40)
     status = str(score.get("status") or "")
-    points, stars = _finite(score.get("score")), score.get("stars")
-    if (status == "ready" and points is not None and 0 <= points <= 100 and isinstance(stars, int)
-            and not isinstance(stars, bool) and 1 <= stars <= 5):
+    valid = display_score(score)
+    if status == "ready" and valid is None:
+        return QScoreBox("unavailable", reason=text(lang, "q_invalid_contract"),
+                         reason_code="invalid_score_contract", methodology=method)
+    if valid is not None:
+        score = valid
+        points, stars = score["score"], score["stars"]
         band = "q_high" if points >= 80 else "q_upper" if points >= 60 else "q_middle" if points >= 40 else \
             "q_lower" if points >= 20 else "q_low"
-        reading = text(lang, band)
+        current = method == "Q-SCORE v0.3"
+        reading = text(lang, "q_current_reading" if current else band)
+        label = (text(lang, "q_" + score["coverage_status"] + "_label") if current else "Q-SCORE")
+        coverage_note = (text(lang, "q_coverage", coverage=f"{score['coverage_pct']:g}") if current else "")
         if score.get("feed_state") in ("stale", "stopped", "error"):
             reading += " " + text(lang, "q_paused")
         parts = []
         components = score.get("components") if isinstance(score.get("components"), dict) else {}
+        included = ready_component_keys(score)
         for key, word in Q_PARTS:
+            if key not in included:
+                continue
             part = components.get(key) if isinstance(components.get(key), dict) else {}
             weight, value = _finite(part.get("weight")), _finite(part.get("score"))
             if value is not None:
@@ -335,8 +364,12 @@ def qscore_box(score, language="ko", *, asset="domestic_stock"):
             shown = "—"
         return QScoreBox("ready", score=round(points, 2), stars=stars, reading=reading, parts=tuple(parts),
                          as_of=text(lang, "q_as_of", date=shown), note=text(lang, "q_note", method=method) + " · " + clean(score.get("source"), 40) +
-                         (" · 수정 일별 · " if lang == "ko" else " · adjusted daily · ") + str(score.get("sessions", 0)),
-                         methodology=method)
+                         (" · 수정 일별 · " if lang == "ko" else " · adjusted daily · ") + str(score.get("sessions", 0)) +
+                         (" · " + coverage_note if coverage_note else ""),
+                         methodology=method, label=label,
+                         coverage_pct=score.get("coverage_pct"), coverage_status=score.get("coverage_status", ""),
+                         coverage_basis=score.get("coverage_basis", ""),
+                         component_modes=tuple((key, str(components[key].get("mode") or "default")) for key in included))
     reason = str(score.get("reason") or "")
     if status == "insufficient_data" and reason in ("", "insufficient_history"):
         reason = "insufficient_history"
@@ -350,6 +383,40 @@ def qscore_box(score, language="ko", *, asset="domestic_stock"):
         words = text(lang, "q_other")
     return QScoreBox(status or "unavailable", reason=words, reason_code=reason or "unknown",
                      note=text(lang, "q_note", method=method), methodology=method)
+
+
+def display_qscore(box, language="ko"):
+    """Validate a supplied/deserialized box again at each report output boundary."""
+    if not isinstance(box, QScoreBox):
+        return qscore_box(box, language)
+    if box.status != "ready":
+        # Non-ready records never retain numeric component or star payloads.
+        return QScoreBox(box.status, reason=clean(box.reason) or text(language, "q_other"),
+                         reason_code=box.reason_code, note=clean(box.note), methodology=clean(box.methodology, 40))
+    try:
+        parts = {key: {"score": value, "weight": weight} for key, _name, weight, value in box.parts}
+        if len(parts) != len(box.parts):
+            raise ValueError("Duplicate component")
+        raw = dict(status=box.status, score=box.score, stars=box.stars,
+                   methodology=box.methodology, components=parts)
+        if box.methodology == "Q-SCORE v0.3":
+            modes = dict(box.component_modes)
+            if set(modes) != set(parts) or len(modes) != len(box.component_modes):
+                raise ValueError("Component modes differ")
+            for key, nominal in NOMINAL_WEIGHTS.items():
+                part = parts.setdefault(key, {"score": None, "weight": 0.0})
+                part.update(status="ready" if key in modes else "unavailable", target_weight=nominal / 100)
+                if key in modes:
+                    part["mode"] = modes[key]
+            raw.update(coverage_pct=box.coverage_pct, coverage_status=box.coverage_status,
+                       coverage_basis=box.coverage_basis)
+        valid = display_score(raw)
+        if valid is not None and set(parts) == set(valid["components"]):
+            return box
+    except (TypeError, ValueError):
+        pass
+    return QScoreBox("unavailable", reason=text(language, "q_invalid_contract"),
+                     reason_code="invalid_score_contract", methodology=clean(box.methodology, 40))
 
 
 # Building ----------------------------------------------------------------------------------------------------------
@@ -386,6 +453,8 @@ def build_report(*, language, name, code, asset="domestic_stock", exchange="", i
     rows = tuple(sorted(rows, key=lambda row: not row.on_chart))      # stable: the screen's order within each group
     if not isinstance(qscore, QScoreBox):
         qscore = qscore_box(qscore, lang, asset=asset)
+    else:
+        qscore = display_qscore(qscore, lang)
     price = price or PriceBox()
     price = PriceBox(clean(price.price, 40), clean(price.change, 60), price.tone, clean(price.state, 160),
                      clean(price.volume, 80), clean(price.volume_ratio, 80), clean(price.range_title, 60),
@@ -405,7 +474,7 @@ def build_report(*, language, name, code, asset="domestic_stock", exchange="", i
 # Outputs -----------------------------------------------------------------------------------------------------------
 def report_dict(report):
     """The report as JSON-safe data (format quantgen.stock-report/1): the same content as the PDF, plus the numbers."""
-    q = report.qscore
+    q = display_qscore(report.qscore, report.language)
     return {
         "format": FORMAT,
         "language": report.language,
@@ -437,6 +506,8 @@ def report_dict(report):
                               for key, name, weight, value in q.parts],
                     "as_of": q.as_of or None, "note": q.note or None, "reason": q.reason or None,
                     "reason_code": q.reason_code or None, "methodology": q.methodology or None,
+                    "label": q.label, "coverage_pct": q.coverage_pct,
+                    "coverage_status": q.coverage_status or None, "coverage_basis": q.coverage_basis or None,
                     "experimental": True},
         "provenance": {"source": report.source, "as_of": report.as_of, "fetched_at": report.fetched_at or None,
                        "exported_at": report.exported_at.astimezone(KST).isoformat(timespec="seconds"),
@@ -461,8 +532,8 @@ def indicator_csv(report):
         write_row((report.code, report.as_of, report.interval, row.key, row.name,
                          "true" if row.on_chart else "false", row.value_text(), row.state_word, row.reading,
                          row.note))
-    q = report.qscore
-    write_row((report.code, report.as_of, report.interval, "q_score", "Q-SCORE", "false", q.score if q.ready else "", q.status, q.reading or q.reason, q.note))
+    q = display_qscore(report.qscore, report.language)
+    write_row((report.code, report.as_of, report.interval, "q_score", q.label, "false", q.score if q.ready else "", q.status, q.reading or q.reason, q.note))
     for key, name, weight, value in q.parts:
         write_row((report.code, q.as_of, report.interval, "q_score." + key, name, "false", value, "", "", q.note))
     write_row((report.code, report.as_of, report.interval, "provenance", report.word("source"), "false", report.source, "", report.word("network"), report.disclaimer))
@@ -486,8 +557,8 @@ def report_lines(report):
             lines += [row.name, row.value_text(), row.state_word, row.reading or row.note]
     if report.now:
         lines += [report.now_title, report.now_caption] + [f"{row.topic} {row.text}" for row in report.now]
-    q = report.qscore
-    lines += [report.word("section_qscore")]
+    q = display_qscore(report.qscore, report.language)
+    lines += [q.label]
     if q.ready:
         lines += [f"{q.score:.2f}", q.reading, *(f"{name} {value:.0f}" for _, name, _, value in q.parts), q.as_of, q.note]
     else:
@@ -508,4 +579,4 @@ def advice_free(lines):
 
 __all__ = ["FORMAT", "TEXT", "EXTENSIONS", "CSV_COLUMNS", "IndicatorRow", "NowRow", "PriceBox", "QScoreBox",
            "StockReport", "build_report", "indicator_row", "qscore_box", "market_text", "report_dict", "report_json",
-           "indicator_csv", "report_lines", "file_name", "bar_time", "local_time", "advice_free", "text", "clean"]
+           "indicator_csv", "report_lines", "display_qscore", "file_name", "bar_time", "local_time", "advice_free", "text", "clean"]

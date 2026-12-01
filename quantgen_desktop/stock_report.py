@@ -110,8 +110,8 @@ def _html(report):
     paragraph(report.now_caption)
     for row in report.now:
         paragraph(row.topic + ' · ' + row.text)
-    heading('Q-SCORE')
-    q = report.qscore
+    q = R.display_qscore(report.qscore, report.language)
+    heading(q.label)
     if q.ready:
         paragraph(f'{q.score:.2f} / 100 · ' + '★' * q.stars)
         paragraph(q.reading)
@@ -161,7 +161,7 @@ def write_report(path, report, chart, extension=None):
             document.setDefaultFont(font)
             document.addResource(QTextDocument.ResourceType.ImageResource, QUrl('qg:chart'), chart)
             document.setHtml(_html(report))
-            document.print(writer)
+            (getattr(document, 'print_', None) or document.print)(writer)   # PySide6 names it print_
             del writer
         elif extension == 'png':
             if not chart.save(output, 'PNG'):

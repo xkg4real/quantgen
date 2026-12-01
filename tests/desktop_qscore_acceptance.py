@@ -50,7 +50,7 @@ if HAS_QT:
 
         def load(self, request):
             self.calls.append(request)
-            self.threads.append(QThread.currentThread())
+            self.threads.append(threading.get_ident())  # an ident, not a QThread wrapper of the pool's thread (PySide6 heap corruption, 2026-11-19)
             if self.entered is not None:
                 self.entered.set()
                 self.release.wait(3)
@@ -110,6 +110,27 @@ class NativeQScoreTests(unittest.TestCase):
         self.assertTrue(self.score()["components"])
         self.assertFalse(self.controller.set_history("000660", history()))
         self.assertFalse(self.controller.set_history("005930", replace(history(), source="SYNTHETIC")))
+
+    def test_basic_coverage_survives_live_updates_without_extra_history_requests(self):
+        from quantgen_desktop.qscore_scope import basic_basis
+        with patch("quantgen_desktop.qscore.compute_q_score", wraps=compute_q_score) as compute:
+            self.prepare()
+            before = self.score()
+            self.assertEqual(before["methodology"], "Q-SCORE v0.3")
+            self.assertEqual(before["coverage_pct"], 70)
+            self.assertIsNotNone(basic_basis(before))
+            self.assertTrue(self.controller.accept_tick(tick()))
+            self.controller._flush_ticks()
+            after = self.score()
+            self.assertEqual(basic_basis(after), basic_basis(before))
+            self.assertEqual(after["coverage_status"], "partial")
+            for key in ("valuation", "short", "orderbook"):
+                self.assertEqual(after["components"][key]["status"], "unavailable")
+                self.assertIsNone(after["components"][key]["score"])
+            self.assertTrue(all(call.kwargs.get("context") is None for call in compute.call_args_list))
+        self.assertEqual(self.service.calls, [])
+        after["coverage_pct"] = 100
+        self.assertEqual(self.score()["coverage_pct"], 70)
 
     def test_trade_burst_is_coalesced_at_one_hz_without_mutating_daily_baseline(self):
         self.prepare()
@@ -186,7 +207,7 @@ class NativeQScoreTests(unittest.TestCase):
         self.assertEqual(self.score("000660")["status"], "ready")
         self.assertTrue(all(request.adjusted and request.interval == "1d" and request.limit == 252
                             for request in self.service.calls))
-        self.assertTrue(all(thread is not self.app.thread() for thread in self.service.threads))
+        self.assertTrue(all(thread != threading.get_ident() for thread in self.service.threads))
 
     def test_stop_invalidates_inflight_result_and_close_reports_busy(self):
         self.service.entered, self.service.release = threading.Event(), threading.Event()

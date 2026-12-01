@@ -72,6 +72,8 @@ from PyQt6.QtCore import QEvent, QLocale, QPoint, QPointF, QRect, QRectF, QSize,
 from PyQt6.QtGui import QColor, QDoubleValidator, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (QBoxLayout, QButtonGroup, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout,
                              QLineEdit, QPushButton, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
+from .qt_compat import call_later
+from .qscore_scope import basic_basis, basic_title, common_basic_basis, scope_tooltip
 
 from core.i18n import LocaleContext
 from core.market import rankings as R
@@ -156,8 +158,8 @@ def kis_batch(service, group, members, *, cancelled=None, progress=None, sleep=t
 
 
 def _overseas_detail():
-    from data.kis_workspace import OVERSEAS_PRICE_DETAIL
-    return OVERSEAS_PRICE_DETAIL
+    from core import gateway
+    return gateway.provider('data.kis_workspace').OVERSEAS_PRICE_DETAIL
 
 
 def _with_detail(record, details, fetch, now):
@@ -256,8 +258,8 @@ class ProductionRankingLoader:
                 if self._factory is not None:
                     self._service = self._factory()
                 else:
-                    from data.kis_workspace import MarketDataService
-                    self._service = MarketDataService()
+                    from core import gateway
+                    self._service = gateway.provider('data.kis_workspace').MarketDataService()
             return self._service
 
     def market_caps(self):
@@ -521,6 +523,21 @@ class Chip(QPushButton):
 # numbers at 1440 px. The row now shows the figures the quotes carry (거래대금 · 거래량 · 시가총액, the ranked one
 # emphasised), the sector as a tag and, on the daily path, the sparkline right after the name; whatever width is
 # left beyond NAME_TARGET is shared among the columns so the numbers sit near the names they belong to.
+def _same_basic_basis(records, screen):
+    """No cross-scope ranks: retain unlike results as visible, unranked rows."""
+    selected = common_basic_basis(record.q_result for record in records if screen.matches(record))
+    kept = []
+    for record in records:
+        basis = basic_basis(record.q_result)
+        if basis is not None and basis == selected:
+            kept.append(record)
+        else:
+            result = dict(record.q_result or {})
+            result["comparison_note"] = "different_scope" if basis is not None else "not_basic"
+            kept.append(replace(record, q_score=None, q_result=result))
+    return kept
+
+
 FIGURES = ("value", "volume", "cap", "qscore")
 COLUMN_KEYS = ("spark", "sector", "price", "change") + FIGURES  # the sparkline right after the name
 COLUMN_MIN = {"sector": 84, "spark": SPARK_WIDTH, "price": 96, "change": 80, "value": 92, "volume": 96, "cap": 96, "qscore": 106}
@@ -667,8 +684,16 @@ class RankRow(QFrame):
             label.setToolTip(tips.get(key, ""))
             if key == "qscore":
                 from .stock_qscore import reason, as_of_text
-                label.setToolTip(as_of_text(record.q_result, language) if amount is not None else
-                                 " · ".join(reason(record.q_result, language)))
+                note = (record.q_result or {}).get("comparison_note")
+                if note == "different_scope":
+                    status = ("입력 범위가 달라 이 순위에서 제외했어요." if language == "ko" else
+                              "Excluded from this ranking because its input scope differs.")
+                elif note == "not_basic" and (record.q_result or {}).get("status") == "ready":
+                    status = ("확인된 기초 점수와 같은 기준이 아니어서 순위에서 제외했어요." if language == "ko" else
+                              "Excluded because it is not on the verified basic-score basis.")
+                else:
+                    status = as_of_text(record.q_result, language) if amount is not None else " · ".join(reason(record.q_result, language))
+                label.setToolTip(status + "\n" + scope_tooltip(record.q_result, language))
             _set_flag(label, "ranked", key == ranked)
         tones = TONE_COLORS[bool(dark)]
         closes = record.closes
@@ -1366,7 +1391,7 @@ class RankingBoard(QFrame):
         if changed:
             self.page_changed.emit(page)
         if self.group() != group_before and self.isVisible() and self.auto_load:
-            QTimer.singleShot(0, self.refresh)
+            call_later(self, 0, self.refresh)
         return True
 
     def set_market(self, key):
@@ -1673,8 +1698,8 @@ class RankingBoard(QFrame):
         self._fit()
         if self.auto_load:
             self.tick.start()
-            QTimer.singleShot(0, self.refresh)
-        QTimer.singleShot(0, self._place_sticky)
+            call_later(self, 0, self.refresh)
+        call_later(self, 0, self._place_sticky)
 
     def hideEvent(self, event):
         self.tick.stop()
@@ -2120,9 +2145,9 @@ class RankingBoard(QFrame):
                 result = self.scores.result(record.member.instrument, self.clock())
                 if result is None:
                     result = {"status": "unavailable", "reason": "ranking_waiting" if record.member.code in candidates else "not_in_candidates"}
-                score = result.get("score") if result.get("status") == "ready" else None
+                score = result.get("score") if basic_basis(result) is not None else None
                 enriched.append(replace(record, q_score=score, q_result=result))
-            records = enriched
+            records = _same_basic_basis(enriched, screen) if screen.category == "qscore" else enriched
         rows = screen.apply(records, limit=self.limit, missing=missing) if batch is not None else []
         if previewing:rows=[replace(row,rank=0) for row in rows]
         self.ranked = rows
@@ -2162,7 +2187,11 @@ class RankingBoard(QFrame):
             button.setText(action[0] if action else "")
             button.setVisible(action is not None)
         self.empty_actions_host.setVisible(bool(actions) and not rows)
-        self.footnote.setText(self._footnote(batch) + (("\nQ-SCORE · 실험적 지표 · 투자 권유 아님 · 거래대금 기준 최대 20개 후보 · 수정 일별 기준" if lang == "ko" else "\nQ-SCORE · Experimental indicator · Not investment advice · Up to 20 trading-value candidates · Adjusted daily basis") if self.category == "qscore" else ""))
+        self.footnote.setText(self._footnote(batch) + (("\n기초 Q-SCORE · 수정 일별 가격으로 계산한 부분 점수 · PER·PBR 비교·공매도·호가 미반영 · 투자 권유 아님. "
+                                     "거래대금 기준 최대 20개 후보 중, 현재 검색 범위에서 같은 입력 항목과 기준이 가장 많은 집합만 순위를 매겨요. 기준이 다른 종목은 순위 없이 표시해요."
+                                     if lang == "ko" else
+                                     "\nBasic Q-SCORE · Partial score from adjusted daily prices · Valuation comparisons, short sales and order book excluded · Not investment advice. "
+                                     "Of up to 20 trading-value candidates, only the largest group with the same inputs and basis in the current selection is ranked. Other scopes stay unranked.") if self.category == "qscore" else ""))
         if previewing:
             self.footnote.setText(('받은 시세부터 보여드려요. 전체 조회가 끝나면 순위를 확정합니다. ' if lang=='ko' else
                                   'Showing received quotes first. Ranks settle after the full list loads. ')+self.footnote.text())
@@ -2170,7 +2199,7 @@ class RankingBoard(QFrame):
         self._sync_summary()
         self._render_status()
         self._fit()
-        QTimer.singleShot(0, self._place_sticky)
+        call_later(self, 0, self._place_sticky)
 
     def _render_headers(self, rows, plan):
         lang, group = self._lang(), self.group()
@@ -2183,7 +2212,7 @@ class RankingBoard(QFrame):
             header.cells["price"].setText(R.text(R.COLUMNS, "price", lang))
             header.cells["change"].setText(R.text(R.COLUMNS, "change", lang))
             for key in FIGURES:
-                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else R.text(R.CATEGORIES, key, lang))
+                header.cells[key].setText(R.cap_label(rows, lang) if key == "cap" else basic_title(lang) if key == "qscore" else R.text(R.CATEGORIES, key, lang))
             for key in ("change",) + FIGURES:
                 cell = header.cells[key]
                 ranked = key == self._ranked_column

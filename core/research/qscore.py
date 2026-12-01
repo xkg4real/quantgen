@@ -24,9 +24,11 @@ from core.market.models import MarketSnapshot
 from core.quant.history import History
 from core.quant.risk import analyze_history
 from core.quant.signals import compute_signals
+from core.research.qscore_display import NOMINAL_WEIGHTS as WEIGHTS
+from core.research.qscore_factors import compute_factors
 
 
-METHODOLOGY = "Q-SCORE v0.2"
+METHODOLOGY = "Q-SCORE v0.3"
 MIN_SESSIONS = 200
 MAX_SESSIONS = 252
 MAX_HISTORY_AGE_DAYS = 7
@@ -41,35 +43,19 @@ def q_score_help(locale="ko") -> str:
     language = str(getattr(locale, "language", getattr(locale, "locale", locale))).lower()
     if language.startswith("ko"):
         return (
-            "Q-SCORE · 여러 신호를, 하나의 별점으로.\n\n"
-            "QUANTGEN의 기술신호·위험분석 엔진이 가격 추세, 모멘텀, 변동성과 하락 위험을 "
-            "함께 살핍니다. 여러 관점의 분석을 하나의 별점으로 정리해, 종목마다 다른 가격 흐름을 "
-            "같은 기준으로 비교할 수 있도록 돕습니다.\n\n"
-            "별점 뒤에는 단계별 분석이 있습니다. 충분한 수정주가 이력과 데이터의 시각·가격 기준을 "
-            "점검한 뒤, 단기·장기 흐름과 과거 큰 손실 구간을 분석합니다. "
-            "자료가 부족하거나 오래되면 새 별점을 만들지 않습니다.\n\n"
-            "살아 있는 시장에 맞춰 갱신됩니다. 실시간 목록에 연결하면 새 체결을 오늘의 "
-            "잠정 가격에 반영해 점수를 다시 계산합니다. 별이 많을수록 현재 가격 흐름과 "
-            "과거 위험을 함께 평가한 점수가 높다는 뜻입니다. 연결 상태와 점수 기준 시각도 확인하세요.\n\n"
-            "Q-SCORE v0.2은 실험적 연구 지표이며 예측력은 검증되지 않았습니다. "
-            "기업가치 평가나 매수·매도 추천, 수익 보장이 아니며, QUANTGEN의 모든 모델을 "
-            "실행한 결과는 아닙니다. 다른 분석과 함께 종목을 살펴보는 출발점으로 활용하세요."
+            "Q-SCORE v0.3은 가격 흐름과 하락 위험, 하락·횡보 뒤 단기 회복을 살펴봐요. "
+            "종목 자료가 있으면 PER·PBR, 공매도 거래 비중과 호가 잔량도 반영해요.\n\n"
+            "자료 반영률은 계산에 사용한 항목의 원래 비중을 더한 값이에요. 자료가 빠지면 "
+            "확인된 항목만으로 100점 만점의 부분 점수를 계산해요. 같은 항목과 기준으로 계산한 종목끼리 비교하세요.\n\n"
+            "별은 확인된 조건을 얼마나 충족했는지 보여줘요. 반등 확률이나 기대수익률의 예측력은 검증되지 않았습니다."
         )
     return (
-        "Q-SCORE · Multiple signals. One research rating.\n\n"
-        "QUANTGEN's technical-signal and risk-analysis engines examine price trends, momentum, "
-        "volatility and downside risk together. Q-SCORE brings these perspectives into one star "
-        "rating, helping you compare different stocks on a consistent basis.\n\n"
-        "Each rating follows several stages of analysis. We check adjusted price history, "
-        "timestamps and price consistency, then examine short- and long-term behavior and past "
-        "large losses. Insufficient or stale data receives no new rating.\n\n"
-        "It updates with the market. Connect the live watchlist to incorporate new trades into "
-        "today's provisional price and recalculate the score. More stars mean a higher combined "
-        "assessment of current price behavior and historical risk. Check the connection status "
-        "and score timestamp too.\n\n"
-        "Q-SCORE v0.2 is an experimental research indicator with unvalidated predictive power. "
-        "It is not a fundamental valuation, a buy/sell recommendation or a guarantee of returns, "
-        "and does not run every QUANTGEN model. Use it as a starting point alongside other analysis."
+        "Q-SCORE v0.3 considers price trends, downside risk and a short-term recovery after a decline or range. "
+        "When available, it also uses PER/PBR, short-sale share and order-book depth.\n\n"
+        "Coverage is the sum of the original weights of the available factors. A partial score is rescaled to 100 "
+        "using only those factors. Compare stocks scored on the same inputs and basis.\n\n"
+        "Stars summarize observed conditions. This experimental indicator has unvalidated predictive power "
+        "for rebounds or future returns."
     )
 
 
@@ -110,6 +96,7 @@ def _result(status, reason, *, now, symbol="", source="", **fields):
         "as_of": None, "computed_at": now.isoformat(), "methodology": METHODOLOGY,
         "symbol": symbol, "source": source, "live": False, "components": {},
         "sessions": 0, "price_basis": "adjusted_daily", "experimental": True,
+        "coverage_pct": 0, "coverage_status": "unavailable", "coverage_basis": "",
     }
     result.update(fields)
     return result
@@ -117,7 +104,7 @@ def _result(status, reason, *, now, symbol="", source="", **fields):
 
 def compute_q_score(history, latest_price=None, as_of=None, *, source=None,
                     adjusted=None, interval="1d", symbol="", now=None,
-                    previous_as_of=None, asset="domestic_stock") -> dict:
+                    previous_as_of=None, asset="domestic_stock", market_context=None) -> dict:
     """Compute a bounded, JSON-safe score or an explicit non-score state.
 
     ``history`` may be a History, a daily adjusted MarketSnapshot, or a sequence
@@ -130,6 +117,8 @@ def compute_q_score(history, latest_price=None, as_of=None, *, source=None,
     a latest price the result describes the last daily observation, live=False.
     Pass previous_as_of to reject out-of-order updates; this function is pure.
     The caller must stop labelling an old retained result live after disconnect.
+    market_context may contain already-received observations for the same instrument.
+    A partial score identifies its factors and coverage so unlike bases can be distinguished.
     """
     try:
         clock = _instant(now) if now is not None else datetime.now(timezone.utc)
@@ -192,6 +181,8 @@ def compute_q_score(history, latest_price=None, as_of=None, *, source=None,
         return refuse("stale_history")
 
     dates, values = dates[-MAX_SESSIONS:], values[-MAX_SESSIONS:]
+    # Preserve the daily observations for recovery evidence when a live trade reprices the current bar.
+    daily_values, daily_dates = tuple(values), tuple(dates)
     tick_time = None
     if latest_price is not None:
         try:
@@ -232,23 +223,39 @@ def compute_q_score(history, latest_price=None, as_of=None, *, source=None,
         signal_score = float(np.clip((signals.composite + 100) / 2, 0, 100))
         drawdown_score = float(np.clip((1 - abs(risk.max_drawdown) / 0.40) * 100, 0, 100))
         tail_score = float(np.clip((1 - max(0, risk.cvar_1d) / 0.08) * 100, 0, 100))
-        score = round(signal_score * 0.70 + drawdown_score * 0.15 + tail_score * 0.15, 2)
-        stars = min(5, 1 + int(score // 20))
         components = {
-            "technical": {"score": signal_score, "weight": 0.70, "raw": signals.composite,
+            "technical": {"score": signal_score, "raw": signals.composite,
                           "engine": "core.quant.signals.compute_signals", "signals": {
                               c.key: {"score": c.score, "weight": c.weight}
                               for c in signals.components}},
-            "drawdown": {"score": drawdown_score, "weight": 0.15, "raw": risk.max_drawdown,
+            "drawdown": {"score": drawdown_score, "raw": risk.max_drawdown,
                          "engine": "core.quant.risk.analyze_history", "backend": risk.engine},
-            "tail_loss": {"score": tail_score, "weight": 0.15, "raw": risk.cvar_1d,
+            "tail_loss": {"score": tail_score, "raw": risk.cvar_1d,
                           "engine": "core.quant.risk.analyze_history", "backend": "local",
                           "confidence": 0.95},
         }
+        for part in components.values():
+            part["status"] = "ready"
+        # Bare histories may carry display codes instead of fully qualified symbols. The factor
+        # module validates instrument identity before accepting product-side observations.
+        factors = compute_factors(daily_values, daily_dates, adjusted=adjusted, symbol=symbol,
+                                  now=clock, context=market_context, asset=asset)
+        components.update(factors)
+        available = [key for key in WEIGHTS if components[key]["status"] == "ready"]
+        coverage = sum(WEIGHTS[key] for key in available)
+        for key, part in components.items():
+            part["target_weight"] = WEIGHTS[key] / 100
+            part["weight"] = WEIGHTS[key] / coverage if key in available else 0.0
+        score = round(math.fsum(components[key]["score"] * components[key]["weight"]
+                                for key in available), 2)
+        stars = min(5, 1 + int(score // 20))
+        basis = "|".join(key + ":" + str(components[key].get("mode") or "default") for key in available)
     except (ArithmeticError, AttributeError, TypeError, ValueError):
         return refuse("engine_unavailable")
     return _result(
         "ready", "", now=clock, symbol=symbol, source=str(source), score=score,
+        coverage_pct=coverage, coverage_status="complete" if coverage == 100 else "partial",
+        coverage_basis=basis,
         stars=stars, as_of=tick_time.isoformat() if tick_time else dates[-1].isoformat(),
         live=tick_time is not None, sessions=len(series), components=components,
         price_basis="provisional_daily" if tick_time else "adjusted_daily",
