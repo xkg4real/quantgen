@@ -70,5 +70,38 @@ class Explore(unittest.TestCase):
         json.dumps(rows)
 
 
+class TypeSource(unittest.TestCase):
+    """Proposal question 21: the type of a filing's record from the scorer or from the rule hint. Exploration."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("type_source_explore", ROOT / "tools/didm/type_source_explore.py")
+        cls.tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.tool)
+        from core.didm.sim import filings as fl
+        cls.world = fl.build(n_firms=20, n_days=200, seed=6, event_rate=0.06, amendment_share=0.4, revision_share=0.5)
+
+    def test_a_reader_that_types_every_filing_right_loses_nothing(self):
+        got = self.tool.measure(self.world, 0.0, seed=1)
+        self.assertEqual((got["lost"], got["wrong_cell"], got["unmatched"]), (0.0, 0.0, 0.0))
+
+    def test_mistyped_filings_are_lost_misfiled_or_cut_off_from_their_first_filing(self):
+        got = self.tool.measure(self.world, 0.3, seed=1)
+        self.assertAlmostEqual(got["lost"] + got["wrong_cell"], 0.3, delta=0.07)       # every mistake is one or the other
+        self.assertGreater(got["lost"], 0.08)
+        self.assertGreater(got["wrong_cell"], 0.08)
+        self.assertGreater(got["unmatched"], 0.3)                                      # either filing of the pair can be wrong
+        self.assertEqual(got, self.tool.measure(self.world, 0.3, seed=1))              # reproducible
+        self.assertNotEqual(got, self.tool.measure(self.world, 0.3, seed=2))
+
+    def test_the_tool_says_it_is_an_exploration(self):
+        self.assertIn("EXPLORATION ONLY", self.tool.__doc__)
+        reader = self.tool.MistypingReader(1.0, seed=3)
+        picks = {reader.reported_type(f"fil-{i:06d}", "earnings") for i in range(200)}
+        self.assertNotIn("earnings", picks)                                            # at rate 1 it is always wrong
+        self.assertIn("none", picks)
+        self.assertTrue(picks - {"none"} <= set(self.tool.ITEM_TYPES))
+
+
 if __name__ == "__main__":
     unittest.main()
