@@ -690,7 +690,11 @@ def _check_existing(existing, run, rep):
         if name not in existing:
             rep.add("FIELD_MISSING", f"{base}/{name}", f"{name} is missing")
     n_trials = _field(rep, existing, base, "n_trials", _count, "an int >= 0", required=False)
-    withheld = _field(rep, existing, base, "withheld", _bool, "a bool", required=False)
+    # Design 5.4 gives existing.withheld no type; run_family's own value is a
+    # sentence ("" when not withheld). A bool or a str is accepted, and its
+    # truthiness is the flag compared below.
+    withheld = _field(rep, existing, base, "withheld", lambda v: type(v) in (bool, str),
+                      "a bool or a string", required=False)
     shown = _field(rep, existing, base, "displayed_as", _is_str, "a string", required=False)
     grid_len = run.grid_len()
     if _ok(n_trials, grid_len) and n_trials != grid_len:
@@ -701,7 +705,8 @@ def _check_existing(existing, run, rep):
             rep.add("EXISTING_INCONSISTENT", f"{base}/displayed_as",
                     "displayed_as is the decision, or WITHHELD when withheld")
     cost = run.get("pnl", "cost", _obj)
-    if _ok(withheld, cost) and type(cost.get("withheld")) is bool and cost["withheld"] != withheld:
+    if (_ok(withheld, cost) and type(cost.get("withheld")) is bool
+            and cost["withheld"] != bool(withheld)):
         rep.add("EXISTING_INCONSISTENT", f"{base}/withheld", "differs from the PNL cost block's withheld")
 
 
@@ -1015,7 +1020,9 @@ def check_run(events, *, outages=(), evidence=None, holdout_start=None) -> list[
     ``events``: one run's events in chain order (for example its rows of
     ``SingleSegmentStore.read()``). ``outages``: outage records as
     ``OutageWriter`` stores them; only those naming this run's ID are checked.
-    A record with a null ``run_id`` or time cannot be placed and is skipped.
+    A record with a null ``run_id`` is not associated with the run and is not
+    checked. A record with a null time cannot be placed in the run window, so
+    only its window check is skipped; its other checks still apply.
     """
     refs = _Refs(evidence, holdout_start)
     if type(events) not in (list, tuple):

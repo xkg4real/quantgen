@@ -536,6 +536,35 @@ class ConsistencyTests(_Recorded):
                 self.assertEqual(found, {("EXISTING_INCONSISTENT", p) for p in pointers})
                 self.assertEqual(event, before)
 
+    def test_existing_withheld_may_be_run_family_text(self):
+        # run_family's withheld is "" or a sentence; its truthiness is the flag.
+        sentence = "No PASS / REJECT: 4 bp per side is below QUANTGEN's table rate"
+        cases = [
+            ({"withheld": ""}, set()),
+            ({"withheld": sentence, "displayed_as": "WITHHELD"}, {("EXISTING_INCONSISTENT", "/existing/withheld")}),
+            ({"withheld": sentence}, {("EXISTING_INCONSISTENT", "/existing/withheld"),
+                                      ("EXISTING_INCONSISTENT", "/existing/displayed_as")}),
+            ({"withheld": None}, {("FIELD_INVALID", "/existing/withheld")}),
+            ({"withheld": 1}, {("FIELD_INVALID", "/existing/withheld")}),
+        ]
+        for change, expected in cases:
+            with self.subTest(change=change):
+                event = copy.deepcopy(self.events[2])
+                event["existing"].update(change)
+                found = {(p.code, p.pointer) for p in payload.check_event(event, prior=self.events[:2])}
+                self.assertEqual(found, expected)
+        # A withheld run: the cost block says withheld, the Lab's sentence agrees.
+        start = dict(self.events[0], cost_bps_requested=4.0)
+        progress = copy.deepcopy(self.events[1])
+        progress["cost"].update(basis="sensitivity_below_table", cost_bps=4.0, withheld=True)
+        event = copy.deepcopy(self.events[2])
+        event["existing"].update(withheld=sentence, displayed_as="WITHHELD")
+        self.assertEqual(payload.check_event(event, prior=[start, progress]), [])
+        event["existing"].update(withheld="")
+        found = {(p.code, p.pointer) for p in payload.check_event(event, prior=[start, progress])}
+        self.assertEqual(found, {("EXISTING_INCONSISTENT", "/existing/withheld"),
+                                 ("EXISTING_INCONSISTENT", "/existing/displayed_as")})
+
     def test_ledger_link_rules(self):
         cases = [
             ({"bytes_after": 100}, "/bytes_after"),
@@ -604,6 +633,105 @@ class ConsistencyTests(_Recorded):
                          [("RUN_ID_MISMATCH", "/family_id")])
 
 
+class RuleTests(_Recorded):
+    """One rule at a time: each change to the valid run must give exactly that finding."""
+
+    def found(self, event, prior, **kwargs):
+        return [(p.code, p.pointer, p.message)
+                for p in payload.check_event(event, prior=prior, **kwargs)]
+
+    def envelope(self, index):
+        return {k: self.events[index][k] for k in ("schema", "event", "run_id", "recorded_utc", "writer")}
+
+    def test_event_order_rules(self):
+        e = self.events
+        late_pnl = dict(e[1], recorded_utc=e[2]["recorded_utc"])
+        finished_at_pnl = dict(e[5], stage_reached="PNL_COMPUTED", displayed=False,
+                               status="FAILED_AFTER_STATS")
+        cases = [
+            (e[0], e[:1], "STARTED must be the first event of its run"),
+            (e[1], (), "PROGRESS before STARTED"),
+            (e[2], e[:3], "second closing PROGRESS of the run"),
+            (late_pnl, [e[0], e[2]], "PNL_COMPUTED PROGRESS after the closing PROGRESS"),
+            (e[4], e[:2], "SHADOW needs the closing PROGRESS"),
+            (finished_at_pnl, e[:2], "FINISHED needs the closing PROGRESS"),
+        ]
+        for event, prior, message in cases:
+            with self.subTest(message=message):
+                self.assertEqual(self.found(event, prior), [("ORDER_INVALID", "", message)])
+
+    def test_closing_stage_cannot_decrease(self):
+        event = dict(self.envelope(2), stage="DATA_LOADED", displayed=False)
+        self.assertEqual(self.found(event, self.events[:2]),
+                         [("ORDER_INVALID", "/stage", "PROGRESS stage decreases")])
+        self.assertEqual(self.found(dict(event, stage="PNL_COMPUTED"), self.events[:2]), [])
+
+    def test_failed_statuses(self):
+        event = dict(self.events[5], status="FAILED_AFTER_STATS")
+        self.assertEqual(self.found(event, self.events[:5]),
+                         [("FINISHED_INCONSISTENT", "/status",
+                           "a displayed run without error and abort is COMPLETED")])
+        # A run closed below PNL_COMPUTED failed before statistics, never after.
+        prior = [self.events[0], dict(self.envelope(2), stage="DATA_LOADED", displayed=False)]
+        event = dict(self.events[5], stage_reached="DATA_LOADED", displayed=False,
+                     status="FAILED_BEFORE_STATS", error={"type": "ValueError", "message": "x"})
+        self.assertEqual(self.found(event, prior), [])
+        self.assertEqual(self.found(dict(event, status="FAILED_AFTER_STATS"), prior),
+                         [("FINISHED_INCONSISTENT", "/status",
+                           "FAILED_AFTER_STATS needs PNL_COMPUTED or later")])
+
+    def test_ledger_rows_cannot_shrink(self):
+        event = dict(copy.deepcopy(self.events[2]), interleaved=True, rows_before=3, rows_after=2)
+        self.assertEqual(self.found(event, self.events[:2]),
+                         [("LEDGER_LINK_INCONSISTENT", "/rows_after",
+                           "the ledger is append-only: rows cannot shrink")])
+
+    def test_planned_keys_are_rebuilt_with_a_typed_cost(self):
+        rule = payload.Evidence(key_rule=RULE)
+        start = dict(self.events[0], cost_bps_requested=6.0,
+                     planned=lab_config_ids(RULE[0], RULE[1], TYPED, GRID, 6.0))
+        self.assertEqual(self.found(start, (), evidence=rule), [])
+        # Built at the table rate instead of the typed cost.
+        self.assertEqual(self.found(dict(start, planned=copy.deepcopy(PLANNED)), (), evidence=rule),
+                         [("KEYS_REBUILD_MISMATCH", "/planned",
+                           "differs from run_registry_keys.lab_config_ids on the recorded inputs")])
+        # Without a typed cost the table rate is not in STARTED: planned is not rebuilt.
+        other = lab_config_ids(RULE[0], RULE[1], TYPED, GRID, 9.0)
+        self.assertEqual(self.found(dict(self.events[0], planned=other), (), evidence=rule), [])
+
+    def test_both_source_digests_match_the_supplied_source(self):
+        source = payload.Evidence(fn_source=SOURCE)
+        self.assertNotEqual(self.events[0]["fn_source_sha256"], self.events[0]["fn_source_sha256_raw"])
+        for name in ("fn_source_sha256", "fn_source_sha256_raw"):
+            with self.subTest(name=name):
+                start = dict(self.events[0], **{name: "0" * 64})
+                self.assertEqual(self.found(start, (), evidence=source),
+                                 [("SOURCE_HASH_MISMATCH", "/" + name, "differs from the supplied source")])
+
+    def test_files_name_exactly_the_seven_q12_paths(self):
+        files = self.events[0]["files"]
+        missing = {p: d for p, d in files.items() if p != "core/quant/risk.py"}
+        extra = {**files, "core/quant/other.py": files["core/quant/risk.py"]}
+        for value in (missing, extra):
+            with self.subTest(paths=len(value)):
+                self.assertEqual(self.found(dict(self.events[0], files=value), ()),
+                                 [("FIELD_INVALID", "/files", "must name exactly the seven Q12 paths")])
+
+    def test_series_shape_matches_the_supplied_array(self):
+        event = copy.deepcopy(self.events[2])
+        event["series_ref"]["shape"] = [68, 3]
+        self.assertEqual(self.found(event, self.events[:2], evidence=payload.Evidence(series=SERIES)),
+                         [("SERIES_MISMATCH", "/series_ref/shape", "differs from the supplied array's shape")])
+
+    def test_series_error_shape(self):
+        for value in ({"type": "OSError"}, "disk full", {"type": "OSError", "message": 1}):
+            with self.subTest(value=value):
+                event = dict(copy.deepcopy(self.events[2]), series_ref=None, series_error=value)
+                self.assertEqual(self.found(event, self.events[:2]),
+                                 [("FIELD_INVALID", "/series_error",
+                                   "series_error must be {type, message} strings")])
+
+
 class OutageTests(_Recorded):
     def record(self, **changes):
         base = {"recorded_utc": stamp(AT + timedelta(seconds=3)), "run_id": self.run_id,
@@ -628,7 +756,11 @@ class OutageTests(_Recorded):
     def test_unplaceable_and_foreign_records_are_skipped(self):
         early = stamp(AT - timedelta(days=1))
         self.assertEqual(self.found(self.record(recorded_utc=None)), [])
+        # A null time skips only the window check; the record's other checks apply.
+        self.assertEqual(self.found(self.record(recorded_utc=None, family_id="E2", stage="REQUESTED")),
+                         [("OUTAGE_INCONSISTENT", 0, "/family_id"), ("OUTAGE_INCONSISTENT", 0, "/stage")])
         self.assertEqual(self.found(self.record(run_id=None, recorded_utc=early)), [])
+        self.assertEqual(self.found(self.record(run_id=None, recorded_utc=early, family_id="E2")), [])
         other = "LAB-20261201T030405Z-E1-ffffffff"
         self.assertEqual(self.found(self.record(run_id=other, recorded_utc=early)), [])
 
@@ -756,6 +888,41 @@ class RecorderWiringTests(unittest.TestCase):
                            outage_run_ids=frozenset({checked.rec.run_id})).runs[0]
         self.assertEqual((record.effective_status, record.flags, record.keys_source),
                          ("FAILED_AFTER_STATS", ("REGISTERED_KEYS_MISSING", "STAGE_UNKNOWN"), "planned"))
+
+    def test_refused_started_is_not_counted(self):
+        # A refused STARTED writes no registry event and an outage record with a
+        # null run ID. Counts never read the outage file, so the run is missing
+        # from TOTAL and N_raw: fail open for counting (owner question 1).
+        unsourced = request()
+        unsourced["fn_source_sha256"] = "0" * 64
+        unplanned = dict(request(), planned=None, cost_bps_requested=6.0)
+        cases = [("source", unsourced, "SOURCE_HASH_MISMATCH"), ("planned", unplanned, "KEYS_INCONSISTENT")]
+        for name, metadata, code in cases:
+            with self.subTest(case=name):
+                checked = self.harness(name, check=CHECK)
+                self.assertFalse(checked.rec.started(metadata))
+                self.assertEqual(({p.code for p in checked.rec.payload_problems}, checked.rec.state),
+                                 ({code}, "DISABLED"))
+                self.assertFalse(checked.path.exists())
+                [outage] = checked.outages
+                self.assertEqual((outage["run_id"], outage["stage"], outage["error"]["message"]),
+                                 (None, "REQUESTED", "Payload check: " + code))
+                fold = fold_runs([], as_of=AT + timedelta(hours=7))
+                self.assertEqual((fold.runs, dict(fold.total_by_family)), ((), {}))
+                # check_run cannot tie a null run ID to any run either.
+                self.assertEqual(payload.check_run([], outages=checked.outages), [])
+                self.assertFalse(checked.rec.finish())
+                self.assertFalse(checked.path.exists())
+
+    def test_lab_withheld_text_is_recorded_with_the_check_on(self):
+        inputs = {"request": request(), "pnl": pnl(), "closing": closing(),
+                  "fingerprint": fingerprint(), "shadow": shadow()}
+        inputs["closing"]["existing"]["withheld"] = ""
+        plain, checked = self.harness("plain"), self.harness("checked", check=CHECK)
+        self.assertEqual(plain.full_run(copy.deepcopy(inputs)), [True] * 6)
+        self.assertEqual(checked.full_run(inputs), [True] * 6)
+        self.assertEqual(checked.path.read_bytes(), plain.path.read_bytes())
+        self.assertEqual((checked.outages, checked.rec.payload_problems), ([], ()))
 
     def test_check_gets_copies_of_caller_payloads_only(self):
         seen = []

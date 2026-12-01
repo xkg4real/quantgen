@@ -57,11 +57,19 @@ the store would write it. The caller's dicts and arrays are never modified.
   run, 10 s after it), so a slow check can exhaust that budget. Hashing a large
   series belongs after the display, where the budget is 10 s.
 
-What a refusal means for counting, unchanged from the existing rules: a refused
-PNL_COMPUTED PROGRESS leaves STARTED plus an outage record naming the run, which
-the fold counts, after six hours, as FAILED_AFTER_STATS with flag STAGE_UNKNOWN
-and the planned keys (fail closed; a test pins this). No verdict, gate, card,
-ledger or owner ruling is read or changed. The hook's boolean stays diagnostic.
+What a refusal means for counting depends on which event is refused. The
+existing fold and outage rules are unchanged; tests pin the first two rows.
+
+| Refused event | What is left | How the fold counts it (after six hours) |
+| --- | --- | --- |
+| STARTED | no registry event at all; one outage record with `run_id` null and stage REQUESTED | **Not counted: fail open for counting.** Counts never read the outage file (design 5.2), and a null run ID names no run. The run is missing from TOTAL and N_raw although `run_family` still ran it. Only the outage file and report section G (design 7.2) show the gap, as for any run made while the registry was unavailable (design 3.12). |
+| PNL_COMPUTED PROGRESS | STARTED, and an outage record naming the run | FAILED_AFTER_STATS with flag STAGE_UNKNOWN and the planned keys (fail closed) |
+| closing PROGRESS, FINGERPRINT or SHADOW | STARTED, the PNL_COMPUTED PROGRESS (and the closing PROGRESS when it was written), and an outage record naming the run | FAILED_AFTER_STATS with the registered keys, also for a run the page displayed (fail closed) |
+
+So turning the check on moves a run with a bad STARTED payload out of the counts,
+which a STARTED written without the check would have kept in them. This is
+owner question 1. No verdict, gate, card, ledger or owner ruling is read or
+changed. The hook's boolean stays diagnostic.
 
 ## Problem codes
 
@@ -87,7 +95,7 @@ ledger or owner ruling is read or changed. The hook's boolean stays diagnostic.
 | SERIES_MISMATCH | with `series` evidence: SHA-256 or shape differ from the supplied array; its column 0 is not whole day numbers, not strictly increasing, or outside the recorded span |
 | SOURCE_HASH_MISMATCH | with `fn_source` or `files` evidence: an LF or raw digest differs from the supplied text or bytes |
 | LEDGER_LINK_INCONSISTENT | bytes or rows shrink; an unchanged byte prefix with changed rows or hash; without interleaving, new rows ≠ distinct appended config IDs; a skipped registration with appended rows |
-| EXISTING_INCONSISTENT | `n_trials` ≠ len(grid); `displayed_as` not the decision (or `WITHHELD` when withheld); `existing.withheld` ≠ the PNL cost block's `withheld` |
+| EXISTING_INCONSISTENT | `n_trials` ≠ len(grid); `displayed_as` not the decision (or `WITHHELD` when withheld); `existing.withheld`, read as a flag (a bool, or a string that is empty when not withheld), ≠ the PNL cost block's `withheld` |
 | FINISHED_INCONSISTENT | `stage_reached` ≠ the last PROGRESS stage; `displayed` ≠ the closing PROGRESS; COMPLETED without display at DISPLAYED and no error; FAILED_BEFORE_STATS at PNL_COMPUTED or later; FAILED_AFTER_STATS below it; a FAILED status for a displayed run without error; `duration_s` ≠ FINISHED minus STARTED time (1 µs tolerance) |
 | OUTAGE_OUTSIDE_RUN | an outage record naming the run, timed before STARTED or after FINISHED (both ends included in the window) |
 | OUTAGE_INCONSISTENT | its time is not an aware UTC `...Z` instant; family or typed symbols differ from STARTED; its stage is unknown or below the run's last PROGRESS stage; a second record for the run (the recorder writes at most one) |
@@ -126,8 +134,21 @@ types and key membership are checked.
   PROGRESS, at most one FINISHED, FINISHED agreeing with the PROGRESS events), and
   the count fields inside the payloads (keys per grid position, `n_trials`,
   `per_config`, series columns and rows, `T_oos`/`T_full`, ledger row deltas).
-- "Outage records inside the run window": an outage record with a null time or a
-  null run ID cannot be placed and is skipped; records for other runs are ignored.
+- "Outage records inside the run window": an outage record with a null run ID is
+  not associated with any run and is not checked; records for other runs are
+  ignored. A record for the run with a null time cannot be placed in the run
+  window, so only its window check is skipped: its family, typed symbols, stage
+  and the one-record-per-run rule are still checked.
+- Series layout: design 5.7 calls the stored array "the T×G matrix" but puts the
+  day number in column 0 and the grid's configurations in columns 1 to G. This
+  unit reads it as T × (G+1): `series_ref.shape[1]` must equal the number of
+  registered configurations plus one. An adapter that stores a literal T × G
+  array (no day column) is refused with SERIES_INCONSISTENT.
+- `existing.withheld`: design 5.4 gives it no type, while the cost block's
+  `withheld` is a bool. `run_family` sets it to `""` or to a sentence
+  (`core/research/strategy_workflow.py`, read only). A bool or a string is
+  accepted; its truthiness is the flag compared with `displayed_as` and the cost
+  block. Any other type is FIELD_INVALID.
 - The PROGRESS without `displayed` is the in-run PNL_COMPUTED PROGRESS; the one
   with `displayed` is the closing PROGRESS. The recorder writes them that way.
 - Cost-basis rules are read from `run_family` (`core/research/strategy_workflow.py`,
@@ -137,10 +158,15 @@ types and key membership are checked.
 ## Questions for the owner
 
 1. **Refuse or annotate.** When the Lab adapter turns the check on, a named
-   problem currently refuses that append (fail closed into the outage file, as
-   any other recorder contract violation). The alternative is to record the event
-   with its problems attached, which needs a new event field and a codec change.
-   Which one? The default is off, so nothing changes until this is decided.
+   problem currently refuses that append and writes an outage record, as any
+   other recorder contract violation does. For a later event the fold still
+   counts the run (fail closed). For STARTED it does not: no registry event is
+   written, the outage record's run ID is null, and the run is missing from
+   TOTAL and N_raw (fail open for counting; see the table above). The
+   alternative is to record the event with its problems attached, which needs a
+   new event field and a codec change and keeps every run in the counts. Which
+   one, or refusal for later events only? The default is off, so nothing changes
+   until this is decided.
 2. **Required closing fields.** Design 5.4 lists the closing PROGRESS fields
    without a "Req." column. This unit requires only `stage`, `displayed` and, when
    displayed, `existing`; FINGERPRINT and SHADOW have no required fields. Should a
@@ -151,9 +177,11 @@ types and key membership are checked.
    the array. The values can then be checked, not only their format.
 4. **Holdout start.** Where should the adapter take the holdout start
    (design 4.2 row 16: 2027-01-01) from? This module deliberately holds no copy.
-5. **Readings above.** Confirm the "fold/segment counts" reading, that
+5. **Readings above.** Confirm (a) the "fold/segment counts" reading; (b) that
    `existing.withheld` and the PNL cost block's `withheld` are the same flag, and
-   that a null `planned` with a table-basis cost is a problem.
+   that `existing.withheld` may be the Lab's text (a bool or a string, read by
+   its truthiness) rather than only a bool; (c) that a null `planned` with a
+   table-basis cost is a problem; (d) the T × (G+1) series layout.
 
 ## Validation
 
@@ -164,29 +192,42 @@ python -B -m unittest tests.run_registry_payload_acceptance
 python -B -m unittest tests.run_registry_payload_acceptance tests.run_registry_outage_acceptance tests.run_registry_recorder_acceptance tests.run_registry_fold_acceptance tests.run_registry_series_files_acceptance tests.run_registry_series_format_acceptance tests.run_registry_series_hash_acceptance tests.run_registry_source_hash_acceptance tests.run_registry_data_hash_acceptance tests.run_registry_keys_acceptance tests.run_registry_store_acceptance tests.run_registry_codec_acceptance
 ```
 
-- `tests.run_registry_payload_acceptance`: **41 tests PASS**. They record one
+- `tests.run_registry_payload_acceptance`: **53 tests PASS**. They record one
   complete valid run through the real recorder and store (no problem with all
   evidence, and none without), then change one thing at a time so that each of the
   26 codes appears alone (a static scan also ties every reported name to
   `PROBLEM_CODES`); name each missing required field; test the cost bases,
-  keys, spans, series day column, ledger link, existing verdict record, FINISHED
-  rules and outage window; check
+  keys, spans, series day column, ledger link, existing verdict record (including
+  the Lab's text `withheld`), FINISHED rules and outage window; assert the exact
+  finding of each event-order rule, the decreasing stage, both FAILED status
+  rules, shrinking ledger rows, the `planned` key rebuild, both source digests,
+  the seven Q12 paths, the series shape against the supplied array and the
+  `series_error` shape; check
   that inputs and evidence are unchanged, that unusable arguments raise and
   unreadable payloads do not, that the constants equal the recorder's and the
   codec's; record the same run with and without the check and compare the bytes
-  and folds; and run the check with `open`, `os.open`, `os.getenv` and
+  and folds; pin that a refused PNL_COMPUTED PROGRESS is counted and a refused
+  STARTED is not; and run the check with `open`, `os.open`, `os.getenv` and
   `socket.connect` patched to fail.
 - Combined with the eleven other R3 suites, the same set as the Runtime
   workflow's R3 command (outage, recorder, fold, series files, series format,
-  series hash, source hash, data hash, keys, store, codec): **340 tests PASS**,
+  series hash, source hash, data hash, keys, store, codec): **352 tests PASS**,
   the recorder's 47 unchanged among them. The totals overlap and must not be added
   to earlier units' totals.
 - Mutation run on scratch copies: **51 of 51 mutants killed** (46 in the check, 5 in
   the recorder wiring). The first run left 8 alive; a test was added for each.
+  Those 51 were the builder's own choice. An independent review then ran 33 more
+  single-rule mutants, and 16 survived: the rules in the previous item, which
+  fired correctly but had no test. A test was added for each rule. Mutants of
+  those rules, plus 3 for the review fixes (the `withheld` type, its comparison
+  with the cost block, and the null-time outage record), were then applied in
+  memory: **18 of 18 killed**. One more review survivor, dropping the recorder's
+  copy of an appended event, is equivalent: the store neither keeps nor changes
+  the event it appends, and the check always gets its own deep copies.
 - The new module, the changed recorder and the test compile on Python 3.11, 3.12
   and 3.13, and `ast.parse(feature_version=(3, 10))` accepts them. NumPy is not
   installed for 3.11/3.12 here, so the tests ran on 3.13 only. Windows was not run
-  locally.
+  locally. The compile and parse checks were repeated after the review fixes.
 
 The Runtime workflow adds the new source and test paths and runs the new suite
 first in the existing R3 unittest command; every earlier entry and its order are
