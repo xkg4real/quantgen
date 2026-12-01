@@ -59,6 +59,7 @@ git 기준: main `4054db4` (#150 `e510298` 통합 ①, #153 `ba021da` 고객용 
 17. (12-01) LEDGER에 QGPT-01/a, 02, 02/replay, 03, 04, 05, 20, 21을 기록했다(메인이 `cd qgpt && python -B -m unittest discover -s tests` 122개 OK 재확인). QGPT-11은 묶음 분리 검사(QGPT-10/a의 ID 규칙)가 남아 아직 기록하지 않는다.
 18. (12-01) 소유자 결정: DIDM은 TRADEGEN 선구현 뒤 QUANTGEN에 도입. QuantGPT의 T-NEWS 출력 계약(`didm-judgement-v0`)은 그대로.
 19. 다음 일은 절 8 그대로(QGPT-04/2 → QGPT-62/a → QGPT-10/a → QGPT-11 마무리 → QGPT-12/prep → QGPT-01/b). 건마다 메인에 보고.
+20. (12-01 19:1x) DIDM 요청 규칙이 바뀌었다(DIDM_DEV `claude/didm-dev-20261124` @ `cf2c946`, DIDM-S2/b, 통합 ③으로 main에 들어감): `core/didm/llm/judgement.py`의 `validate_request`가 제목 500자·본문 200,000자 상한(넘으면 자르지 않고 거부), 빈 문자열·공백뿐인 본문 거부(글이 없으면 null), UTF-8로 못 쓰는 글·NUL 거부를 한다. QuantGPT 래퍼가 T-NEWS 요청에 빈 문자열 body("")를 보내는 길이 있으면 null로 바꾸고, QGPT-62/a 적합 시험에 이 규칙을 넣을 것. 판단 형식 `didm-judgement-v0`와 JSON Schema는 그대로(`export_schema --check` OK).
 
 ### 메인 → PAYMENTS_ACCOUNT_KEYS (이어서, 위 절 1~8 다음)
 
