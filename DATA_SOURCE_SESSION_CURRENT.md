@@ -14,11 +14,11 @@ task: data-source
 cycle: 2026-11-24
 done_ids: none
 next_ids: DS-5b, DS-5c, DS-5a
-updated_at: 2026-12-01T20:20:00+09:00
+updated_at: 2026-12-01T21:00:00+09:00
 stale_after_hours: 3
 waiting_on: owner
 work_branch: claude/ds-stage2-events-20261201
-work_commit: c1f4787
+work_commit: 3b731c6
 uncommitted_changes: no
 pr: none
 usage_weekly_pct: unknown
@@ -29,6 +29,11 @@ execution_id: 2f27d0c2-57cc-46e7-97d6-fc141d4065c9
 handoff_to: QUANTGEN_MAIN_CODEX
 implementation_stopped: yes
 ---
+
+## DATA_SOURCE (Claude) DS-1/2 — 2026-12-01T21:00+09:00
+
+- `claude/ds-stage2-events-20261201` @ 3b731c6: VENDOR_EVAL 3.2 (11-18 → 12-01 값), 4.1, 10절 소유자 결정 한 장 (a)~(e). 엑셀 값 그대로 (check OK).
+- 소유자 답 대기: OA-62 (a) 연구 제외 수용 (b) 표본 경로 (c) Benzinga 견적 (d) Massive 200·Alpaca 60건 삭제 (e) 평가표 12-01 값 확정. (d)가 예면 저장소 행 삭제용 일회성 명령 (새 항목) 필요.
 
 ## DATA_SOURCE (Claude) DS-13 — 2026-12-01T20:20+09:00
 
