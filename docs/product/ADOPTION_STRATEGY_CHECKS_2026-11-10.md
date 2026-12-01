@@ -601,17 +601,18 @@ and `strategy_outcome(gate_verdict="PASS", ...)` names KEEP (criteria 6.1). The 
 - **The comparison sessions are the challenger's.** P&L index k is held over price sessions k to k + 1 and dated
   price session k + 1 (the `simulate` convention the Lab uses, `strategy_workflow.py`: `dates = pn.dates[1:]`). Each
   of `challenger_dates` must be a price session after the first; for the SMA-200 it must also be on or after its
-  first decided P&L (price session 201), since the sessions before are a cash-only warm-up. The P&L is the
+  first decided P&L (price session 201, counting from 0), since the sessions before are a cash-only warm-up: the
+  rule decides at price session 200, so the first 201 sessions of the panel (0 to 200) are refused. The P&L is the
   baseline's own on those sessions; nothing is trimmed or filled.
 - **Holdout (M-14).** Each result carries `check_sample_end` of its last comparison session and prints it.
 - **Refused (`AdoptionInputError`, as in the earlier units):** prices that are not a T x N integer or float matrix
   (strings, booleans, complex, objects, one or three dimensions), non-finite or non-positive prices, symbols that are
   not a tuple or list, empty, duplicated or not one per column, price dates that are not strictly increasing ISO
   dates (a `datetime` or compact string included) or not one per row, an unknown cost class, a cash rate that is a
-  boolean, a string, non-finite, of the wrong length or two-dimensional, a comparison session that is empty,
-  unordered, a `datetime`, not a price session, the first price session or in the SMA-200 warm-up, an SMA-200 panel
-  shorter than 202 sessions, and for the 60/40 any columns other than ("SPY", "TLT") in that order (the KRX 60/40
-  is not in criteria 2.3).
+  boolean, a string, non-finite, shorter or longer than the panel or two-dimensional, a comparison session that is
+  empty, unordered, a `datetime`, not a price session, the first price session or in the SMA-200 warm-up, an SMA-200
+  panel shorter than 202 sessions, and for the 60/40 any columns other than ("SPY", "TLT") in that order (the KRX
+  60/40 is not in criteria 2.3).
 
 ### Readings (where the text needed one)
 
@@ -623,8 +624,8 @@ and `strategy_outcome(gate_verdict="PASS", ...)` names KEEP (criteria 6.1). The 
   the same way. B-Q7 is about the 60/40, and the log applies it to the 60/40 only; the SMA-200 is the frozen
   function as criteria 2.3 fixes it (owner question 2).
 - **Calendar phase.** Both calendars count from the price panel the caller gives: the 60/40 from its first session,
-  the SMA-200 from its session 200 (as `trend_switch` does). The caller passes the panel the challenger was run on
-  (owner question 3).
+  the SMA-200 from its session 200, counting from 0 (as `trend_switch` does). The caller passes the panel the
+  challenger was run on (owner question 3).
 - **Entry.** The 60/40's first purchase is a trade and is charged on the first P&L session, as `simulate` charges
   the SMA-200's first entry. It is inside the comparison only if the comparison starts at the panel's second
   session (owner question 4).
@@ -645,8 +646,9 @@ and `strategy_outcome(gate_verdict="PASS", ...)` names KEEP (criteria 6.1). The 
 3. The 21-session calendars count from the start of the price panel the challenger was run on. Is that the start
    you want, or should the 60/40 be anchored elsewhere (for example the first comparison session or month ends)?
 4. The 60/40's first purchase is charged as a trade (cost on 1.0 of turnover), like the SMA-200's first entry. Keep?
-5. Comparison sessions before the SMA-200's first decision (the first 201 price sessions of the panel) are refused.
-   Keep, or compare them against the warm-up's cash?
+5. Comparison sessions before the SMA-200's first decided P&L (the first 201 price sessions of the panel, sessions 0
+   to 200 counting from 0; the first P&L is dated session 201) are refused. Keep, or compare them against the
+   warm-up's cash?
 
 None of these changes a threshold, gate, verdict or ruling; each is a reading of text that does not say.
 
@@ -702,6 +704,27 @@ None of these changes a threshold, gate, verdict or ruling; each is a reading of
 Not verified here: the CI matrix (Windows, Python 3.10 to 3.12 and 3.14 execution), any real price panel, real SPY
 or TLT closes, and any caller: nothing in the app, Lab or R3 calls these functions yet. `tools.compliance.check` was
 not run and the source-review baseline was not refreshed (the main session does that once per bundle).
+
+### Review round 1 of ⑨-4/2/d (second commit)
+
+Three reviewer findings on the first commit (`79baf6d`), each reproduced there before the fix:
+
+| Finding | Reproduced | Fix |
+| --- | --- | --- |
+| The warm-up boundary was worded loosely (minor) | one comparison session at a time: price sessions 199 and 200 refused, 201 accepted (counting from 0). The module docstring said sessions "before the rule's first decision (price session 200)" are refused, but session 200 is refused too; FACTS said "첫 결정(패널의 200번째 세션) 전", which reads as 199 sessions; owner question 5 said "before the first decision" with "the first 201 price sessions" | wording only, the code is unchanged: the module and `sma200_pnl` docstrings, "How each rule is applied", "Calendar phase", owner question 5 and the FACTS row now say that the rule decides at price session 200 counting from 0, its first P&L is dated session 201, and the first 201 sessions of the panel (0 to 200) are refused. A test refuses sessions 199 and 200 alone and accepts 201 alone |
+| No test for a cash array longer than the panel (nit) | the mutant `arr.size < T` passed every test; a long array then failed inside `strategies.simulate` with numpy's `ValueError`, not `AdoptionInputError` | case "cash array long" (one rate more than the panel) added to the refused inputs, and its message checked |
+| Price and cash dtype refusals called the input "daily P&L" (nit) | `sixty_forty_pnl(None, ...)` gave "prices must be numeric daily P&L (integer or float), got dtype object"; a boolean cash array gave "cash_daily must be numeric daily P&L ..." | a local `_numeric_of` calls `strategy_rules._numeric` (the same dtype rule) and, when it refuses, names the input: "prices must be a numeric T x N matrix of closes (integer or float), got dtype object" and "cash_daily must be a number or numeric rates, one per price session (integer or float), got dtype bool". `strategy_rules._numeric` and the earlier units' messages are unchanged. Tests check the closes message for `None`, objects and a ragged list, and the cash message |
+
+No finding was rejected. The cash message was not in the finding; it had the same defect and is fixed the same way.
+No threshold, status, number, printed line or import changed. Verification of this round (local, Linux, Python
+3.13.18): the module still has **57 tests** (one existing test extended: 50 refused inputs, 49 before, and the
+messages above), OK in 6.852 s, 6.453 s and 8.373 s, and with `-W error::RuntimeWarning` in 7.342 s;
+`tests.strategy_exposure_acceptance` and `tests.ar1_decay_acceptance` 9 OK. Nine single-change mutants, loaded in
+memory only (the file's SHA-256 was the same before and after), were all killed by `BaselinePnlLines`: the cash
+length check as `<` and as `>`, either message reverted to `_numeric`, the dtype dropped from the message, the
+refusal turned into acceptance, and the warm-up check as `i < first`, `i - 1 <= first` and `i - 2 < first`.
+`compile()` and `ast.parse(feature_version=(3, 10))` of the three module files and the test pass under Python
+3.11.18, 3.12.3 and 3.13.18; `git diff --check` is clean. Not verified: as above.
 
 ## CI and compliance
 

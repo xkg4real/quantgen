@@ -14,7 +14,9 @@ challenger with each of them:
   step=21)` on the sleeves the caller supplies (the challenger's), then `strategies.simulate` with the table rate
   of the cost class the caller names (`validate.cost_bp`) and the caller's cash rate on the unallocated fraction
   (criteria 2.3: the same cash convention on both sides). The function default lookback 210 is in the E1 grid and
-  is not used. Sessions before the rule's first decision (price session 200) are warm-up and cannot be compared.
+  is not used. The rule's first decision is at price session 200 (0-based) and its first P&L is dated price session
+  201: comparison sessions up to and including price session 200 (the first 201 sessions of the panel) are warm-up
+  and cannot be compared; the first comparable session is price session 201.
 - 60/40, the baseline of trend_switch (E1) and risk_parity (E3) on the US bundle: SPY 0.60 and TLT 0.40, put back
   to those weights every 21 sessions from the first price session supplied (`strategies._rebalance_days`, the
   calendar rule trend_switch uses), the weights drifting with prices in between, fully invested, the table cost
@@ -81,8 +83,22 @@ def _strategies():
 # --------------------------------------------------------------------------- #
 # Input checks
 # --------------------------------------------------------------------------- #
+def _numeric_of(values, name: str, what: str) -> np.ndarray:
+    """`strategy_rules._numeric` (the same dtype rule), refused with a message that names what the input is: that
+    function's text, which the earlier units keep, names daily P&L, and closes and cash rates are not P&L."""
+    try:
+        return _numeric(values, name)
+    except AdoptionInputError:
+        pass
+    try:
+        got = f", got dtype {np.asarray(values).dtype}"
+    except (TypeError, ValueError):
+        got = ""
+    raise AdoptionInputError(f"{name} must be {what} (integer or float){got}")
+
+
 def _panel(prices, symbols, price_dates):
-    P = _numeric(prices, "prices")
+    P = _numeric_of(prices, "prices", "a numeric T x N matrix of closes")
     if P.ndim != 2 or P.shape[0] < 2 or P.shape[1] < 1:
         raise AdoptionInputError(f"prices must be a T x N matrix of closes with T >= 2, got shape {P.shape}")
     if not np.all(np.isfinite(P)) or not np.all(P > 0):
@@ -123,7 +139,7 @@ def _window(dates: tuple, challenger_dates: Sequence, first: int):
 def _cash(cash_daily, T: int):
     if np.ndim(cash_daily) == 0:
         return _real(cash_daily, "cash_daily")
-    arr = _numeric(cash_daily, "cash_daily")
+    arr = _numeric_of(cash_daily, "cash_daily", "a number or numeric rates, one per price session")
     if arr.ndim != 1 or arr.size != T:
         raise AdoptionInputError(f"cash_daily must be a number or one rate per price session ({T}), got shape "
                                  f"{arr.shape}")
@@ -205,11 +221,11 @@ def sma200_pnl(prices, price_dates: Sequence, *, symbols, cost_class: str, cash_
     "krx_etf"); criteria 2.3 states the table cost for 60/40 only, and this function charges the table rate of the
     class named, never another number. `cash_daily` is the challenger's cash rate per session (a number or one per
     price session), required because criteria 2.3 uses the same cash convention on both sides. The rule's first
-    decision is at price session 200, so its first P&L is dated price session 201; an earlier comparison session is
-    warm-up and is refused (`AdoptionInputError`), as are sessions that are not price sessions, misaligned or
-    malformed inputs, non-positive prices, an unknown cost class and a panel too short for one P&L under the rule.
-    The calendar of `trend_switch` starts at price session 200 of the panel given, so the caller passes the panel
-    the challenger was run on."""
+    decision is at price session 200 (0-based), so its first P&L is dated price session 201; an earlier comparison
+    session (any of the first 201 sessions of the panel) is warm-up and is refused (`AdoptionInputError`), as are
+    sessions that are not price sessions, misaligned or malformed inputs, non-positive prices, an unknown cost class
+    and a panel too short for one P&L under the rule. The calendar of `trend_switch` starts at price session 200 of
+    the panel given, so the caller passes the panel the challenger was run on."""
     P, names, dates = _panel(prices, symbols, price_dates)
     lookback, step = SMA200_RULE["lookback"], SMA200_RULE["step"]
     T = P.shape[0]

@@ -1290,6 +1290,7 @@ class BaselinePnlLines(unittest.TestCase):
             "cash nan": lambda: self.sma(cash_daily=float("nan")),
             "cash inf": lambda: self.sma(cash_daily=float("inf")),
             "cash array short": lambda: self.sma(cash_daily=np.zeros(len(ds) - 1)),
+            "cash array long": lambda: self.sma(cash_daily=np.zeros(len(ds) + 1)),
             "cash array 2-D": lambda: self.sma(cash_daily=np.zeros((len(ds), 1))),
             "cash array nan": lambda: self.sma(cash_daily=np.r_[np.zeros(len(ds) - 1), np.nan]),
             "cash array booleans": lambda: self.sma(cash_daily=np.zeros(len(ds), dtype=bool)),
@@ -1306,6 +1307,24 @@ class BaselinePnlLines(unittest.TestCase):
             self.sixty(challenger_dates=ds[:5])
         with self.assertRaisesRegex(BL.AdoptionInputError, f"warm-up: its first P&L under the rule is {ds[201]}"):
             self.sma(challenger_dates=ds[200:260])
+        for i in (199, 200):                     # the first 201 sessions are warm-up; session 201 is the first P&L
+            with self.subTest(warm_up_session=i), self.assertRaisesRegex(BL.AdoptionInputError, "warm-up"):
+                self.sma(challenger_dates=(ds[i],))
+        self.assertEqual(self.sma(challenger_dates=(ds[201],)).sessions, (ds[201],))
+        long_rates = (f"cash_daily must be a number or one rate per price session \\({len(ds)}\\), got shape "
+                      f"\\({len(ds) + 1},\\)")
+        with self.assertRaisesRegex(BL.AdoptionInputError, long_rates):
+            self.sma(cash_daily=np.zeros(len(ds) + 1))
+        closes = "prices must be a numeric T x N matrix of closes \\(integer or float\\)"   # closes, not P&L
+        for name, call in (("None", lambda: self.sixty(prices=None)),
+                           ("objects", lambda: self.sma(prices=P.astype(object))),
+                           ("ragged", lambda: self.sma(prices=[[1.0, 2.0], [1.0]]))):
+            with self.subTest(prices=name), self.assertRaisesRegex(BL.AdoptionInputError, closes) as caught:
+                call()
+            self.assertNotIn("P&L", str(caught.exception))
+        with self.assertRaisesRegex(BL.AdoptionInputError, "cash_daily must be a number or numeric rates, one per "
+                                                           "price session \\(integer or float\\), got dtype bool"):
+            self.sma(cash_daily=np.zeros(len(ds), dtype=bool))
         short = self.sma(prices=P[:202], price_dates=iso[:202], challenger_dates=ds[201:202])   # one P&L: accepted
         self.assertEqual(len(short.daily), 1)
         self.assertEqual(short.lines()[2].split(": Sharpe ")[1][:3], "nan")
